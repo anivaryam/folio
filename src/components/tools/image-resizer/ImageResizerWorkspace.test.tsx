@@ -296,8 +296,9 @@ describe('ImageResizerWorkspace', () => {
     await upload();
     expect((screen.getByLabelText('Quality ceiling (85%)') as HTMLInputElement).disabled).toBe(true);
     await resize();
-    const created = vi.mocked(URL.createObjectURL).mock.results.map(result => result.value);
     view.unmount();
+    // Unmount flushes pending preview effects; include their URLs in the proof.
+    const created = vi.mocked(URL.createObjectURL).mock.results.map(result => result.value);
     expect(vi.mocked(URL.revokeObjectURL).mock.calls.map(call => call[0]).sort()).toEqual(created.sort());
   });
 });

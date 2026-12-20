@@ -112,3 +112,31 @@ delete browser drafts as part of deployment.
 - Follow-up commit contains only the exact-match assertion and this launch
   record. Existing unit/lint/type/build proof remains current for all runtime
   code; the normal hosted workflow also runs for that follow-up.
+
+## Dark icon-rail revision — 2026-12-21
+- Requested: remove the page header, reduce navigation to the three tool icons,
+  reclaim workspace area, and use dark mode.
+- Removed the breadcrumb/header, branding, navigation descriptions and numbers.
+  Desktop uses a 64px rail with named 44px icon buttons and existing shortcut
+  hints. Phones use a 57px horizontal rail to retain full tool width.
+- Reused the existing next-themes provider, shared color tokens and Lucide
+  icons rather than adding a second theme system or sidebar component.
+  Dark startup HTML and forced dark styling also override old light preferences;
+  the code renderer now honors the forced theme.
+- Reclaimed header height, reduced workspace gutters and removed the Word
+  width cap. Processing, exports, storage namespaces and mounted-tool lifetimes
+  are unchanged; no dependencies changed.
+- Populated-document axe coverage exposed a validation button whose accessible
+  name omitted its visible status. Shared that status between its text and name.
+  Fixed an existing preview-cleanup test to count URLs after unmount flushes
+  pending effects, retaining the exact created/revoked equality assertion.
+- Verified: lint, typecheck, production build, **221 affected component tests**
+  and **7 production-browser scenarios** pass. Browser proof includes 390px,
+  1440px and 1920px layouts, dark syntax with an old light preference, populated
+  document/heading/dialog contrast, real exports and draft restoration.
+  Full engine suite deferred: no processing engine changed.
+- Browser receipt `01MAA6BJ1WFVB3F5X3WQJXFE8J` verifies owned-server cleanup.
+  Reviewed synthetic screenshots. Existing large-bundle build warning remains.
+- User authorized publication on 2026-12-21. Fresh production build and
+  whitespace checks pass; publish through the existing gated Pages workflow,
+  then verify the public artifact and all seven browser scenarios.

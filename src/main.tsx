@@ -9,7 +9,7 @@ import "./styles.css";
 await hydrateDrafts();
 ReactDOM.createRoot(document.getElementById("root")!).render(
   <React.StrictMode>
-    <ThemeProvider attribute="class" forcedTheme="light" enableSystem={false} storageKey="folio:theme">
+    <ThemeProvider attribute="class" forcedTheme="dark" defaultTheme="dark" enableSystem={false} storageKey="folio:theme">
       <App />
       <Toaster />
     </ThemeProvider>

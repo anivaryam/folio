@@ -193,13 +193,33 @@ test("temporary Word image URLs are saved as bytes and restored with fresh URLs"
   expect(await editor.locator("img").getAttribute("src")).not.toBe(oldUrl);
 });
 
-test("compact desktop/mobile workspaces are keyboard accessible without removed decorative sections", async ({ page }) => {
+test("dark, headerless workspaces use a three-icon rail and all available desktop/mobile space", async ({ page }) => {
+  await page.addInitScript(() => localStorage.setItem("folio:theme", "light"));
   await page.goto("./");
-  for (const width of [1440, 390]) {
+  await expect(page.locator("html")).toHaveClass("dark");
+  expect(await page.evaluate(() => getComputedStyle(document.documentElement).colorScheme)).toBe("dark");
+  const navigation = page.getByRole("navigation", { name: "Tools" });
+  await expect(navigation.getByRole("button")).toHaveCount(3);
+  await expect(navigation.locator("svg")).toHaveCount(3);
+  await expect(navigation).toHaveText("");
+  for (const width of [1440, 390, 1920]) {
     await page.setViewportSize({ width, height: width === 390 ? 844 : 1000 });
     for (const name of ["Word to HTML", "Image Extractor", "Image Resizer"]) {
       await navigate(page, name);
-      await expect(page.locator(".workspace-label, .sidebar-bottom, .continuity, .topbar-actions, .w2h-app-header, .page-heading, .session-strip")).toHaveCount(0);
+      await expect(page.getByRole("banner")).toHaveCount(0);
+      await expect(page.locator(".folio-topbar, .folio-brand, .folio-tagline, .nav-label, .workspace-label, .sidebar-bottom, .continuity, .topbar-actions, .w2h-app-header, .page-heading, .session-strip")).toHaveCount(0);
+      await expect(navigation.getByRole("button", { name, exact: true })).toHaveAttribute("aria-current", "page");
+      const rail = (await page.locator(".folio-sidebar").boundingBox())!;
+      const main = (await page.getByRole("main").boundingBox())!;
+      expect(width > 720 ? rail.width : rail.height).toBeLessThanOrEqual(64);
+      expect(main.y).toBeLessThanOrEqual(width > 720 ? 1 : 60);
+      expect(main.width).toBeGreaterThanOrEqual(width - (width > 720 ? 64 : 0));
+      if (name === "Word to HTML") {
+        await expect(page.locator(".w2h-code-dark")).toHaveCount(1);
+        await expect(page.locator(".w2h-code-light")).toHaveCount(0);
+        const workspace = (await page.locator(".w2h-workspace").boundingBox())!;
+        expect(workspace.width).toBeGreaterThanOrEqual(main.width - (width > 720 ? 32 : 24));
+      }
       expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
       const scan = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"]).analyze();
       expect(scan.violations.map(issue => ({ id: issue.id, targets: issue.nodes.map(node => node.target) }))).toEqual([]);
@@ -209,6 +229,25 @@ test("compact desktop/mobile workspaces are keyboard accessible without removed 
   await page.setViewportSize({ width: 1440, height: 1000 });
   await page.keyboard.press("Alt+Shift+Digit1");
   await expect(page.getByRole("textbox", { name: "Word document content" })).toBeVisible();
+});
+
+test("dark document content, heading labels, and portaled settings retain readable contrast", async ({ page }) => {
+  await page.goto("./");
+  await page.getByRole("textbox", { name: "Word document content" }).evaluate(element => {
+    element.innerHTML = '<h1>Sample document</h1><h2>Project notes</h2><h3>Next steps</h3><h4>References</h4><h5>Details</h5><h6>Footnotes</h6><p>Keep this sample readable in the dark workspace. <a href="https://example.com/guide">Read the guide.</a></p>';
+    element.dispatchEvent(new InputEvent("input", { bubbles: true }));
+  });
+  for (const view of ["Code", "Preview"]) {
+    await page.getByRole("button", { name: view, exact: true }).click();
+    if (view === "Preview") await page.getByRole("button", { name: "Show Heading Labels", exact: true }).click();
+    const scan = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"]).analyze();
+    expect(scan.violations.map(issue => ({ id: issue.id, targets: issue.nodes.map(node => node.target) }))).toEqual([]);
+  }
+  await page.screenshot({ path: "test-results/folio-dark-document-1440.png", fullPage: true });
+  await page.getByRole("button", { name: "Custom CSS", exact: true }).click();
+  await expect(page.getByRole("dialog", { name: "Custom CSS", exact: true })).toBeVisible();
+  const scan = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"]).analyze();
+  expect(scan.violations.map(issue => ({ id: issue.id, targets: issue.nodes.map(node => node.target) }))).toEqual([]);
 });
 
 test("unavailable browser storage warns once and still permits switching without losing the session draft", async ({ context, page }) => {

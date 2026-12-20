@@ -434,7 +434,8 @@ const parseHtmlIntoBlocks = (html: string, customSpacer?: string): ContentBlock[
 };
 
 export function WordToHtmlConverter({ active = true }: { active?: boolean }) {
-  const { resolvedTheme } = useTheme();
+  const { resolvedTheme, forcedTheme } = useTheme();
+  const darkTheme = (forcedTheme || resolvedTheme) === 'dark';
   const [inputHtml, setInputHtml] = useDraftState("word.html", "");
   const [outputFormat, setOutputFormat] = useDraftState<OutputMode>("word.mode", "regular",
     (value): value is OutputMode => value === "regular" || value === "blogs" || value === "shoppables");
@@ -1411,6 +1412,10 @@ export function WordToHtmlConverter({ active = true }: { active?: boolean }) {
     settingsButtonRef.current?.focus({ preventScroll: true });
   };
 
+  const validationStatus = !validationResults ? '' : validationResults.summary.failed
+    ? `${validationResults.summary.failed} ${validationResults.summary.failed === 1 ? 'issue' : 'issues'}`
+    : `${validationResults.summary.passed} checks passed`;
+
   // Both output surfaces use the same actions and sanitized block previews.
   const renderBlocks = () => (
     <div className="w2h-blocks output-preview" onCopy={handlePreviewCopy}>
@@ -1901,7 +1906,7 @@ export function WordToHtmlConverter({ active = true }: { active?: boolean }) {
                 fontFamily: 'var(--font-mono)',
               }}
             >
-              <HtmlCode html={getHtmlWithCSS(outputHtml)} dark={resolvedTheme === 'dark'} />
+              <HtmlCode html={getHtmlWithCSS(outputHtml)} dark={darkTheme} />
             </div>
             {/* Blocks View - Detailed Preview */}
             <div
@@ -1947,11 +1952,11 @@ export function WordToHtmlConverter({ active = true }: { active?: boolean }) {
             {validationResults && <WordToHtmlAction
               ref={validationButtonRef}
               title="Validation"
-              aria-label={`Validation: ${validationResults.summary.passed} passed, ${validationResults.summary.failed} failed`}
+              aria-label={`Validation: ${validationStatus}; ${validationResults.summary.passed} passed, ${validationResults.summary.failed} failed`}
               aria-haspopup="dialog"
               className={`w2h-validation-trigger${validationResults.summary.failed ? ' has-issues' : ''}`}
               onClick={() => setShowValidation(true)}
-            ><CheckCircle2 /><span>{validationResults.summary.failed ? `${validationResults.summary.failed} ${validationResults.summary.failed === 1 ? 'issue' : 'issues'}` : `${validationResults.summary.passed} checks passed`}</span></WordToHtmlAction>}
+            ><CheckCircle2 /><span>{validationStatus}</span></WordToHtmlAction>}
           </div>
         </section>
 
@@ -2092,7 +2097,7 @@ export function WordToHtmlConverter({ active = true }: { active?: boolean }) {
             ) : (
               /* Code in Modal */
               <div ref={modalCodeAreaRef} className="w-full p-4" role="region" aria-label="HTML code" tabIndex={0}>
-                <HtmlCode html={getHtmlWithCSS(outputHtml)} dark={resolvedTheme === 'dark'} maximized />
+                <HtmlCode html={getHtmlWithCSS(outputHtml)} dark={darkTheme} maximized />
               </div>
             )}
           </div>

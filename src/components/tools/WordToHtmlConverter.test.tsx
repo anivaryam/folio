@@ -16,7 +16,10 @@ import { createServer } from 'node:http';
 vi.mock('lenis', () => ({
   default: vi.fn(),
 }));
-vi.mock('@/hooks/use-toast', () => ({ toast: vi.fn() }));
+vi.mock('@/hooks/use-toast', () => {
+  const toast = vi.fn();
+  return { toast, useToast: () => ({ toast }) };
+});
 /* Image loading needs a real browser; tests encode the fingerprint in the
  * src as #fp<n>, and a src without one is unreadable. */
 vi.mock('@/lib/word-to-html/image-fingerprint', async (importOriginal) => {
@@ -102,7 +105,9 @@ function openLibrary() {
 }
 
 function validationFailures() {
-  return Number(screen.getByTitle('Validation').getAttribute('aria-label')!.match(/(\d+) failed$/)![1]);
+  const button = screen.getByTitle('Validation');
+  expect(button.getAttribute('aria-label')).toContain(button.textContent!.trim());
+  return Number(button.getAttribute('aria-label')!.match(/(\d+) failed$/)![1]);
 }
 
 /** Copy every block as HTML, in order, and return the clipboard payloads. */
@@ -145,18 +150,25 @@ function copySelection(preview: Element, select: (range: Range) => void, reverse
 
 describe('WordToHtmlConverter', () => {
   describe('minimal workspace', () => {
-    it('keeps Folio navigation outside the tool in the shared compact layout', () => {
+    it('keeps three named icon tools outside the workspace without a page header', () => {
       render(<App />);
-      const header = screen.getByRole('banner');
-      expect(within(header).getByText('My workspace')).toBeTruthy();
+      expect(screen.queryByRole('banner')).toBeNull();
       const navigation = screen.getByRole('navigation', { name: 'Tools' });
-      expect(within(navigation).getAllByRole('button')).toHaveLength(3);
+      const buttons = within(navigation).getAllByRole('button');
+      expect(buttons.map(button => button.getAttribute('aria-label'))).toEqual(['Word to HTML', 'Image Extractor', 'Image Resizer']);
+      expect(navigation.textContent).toBe('');
+      for (const button of buttons) expect(button.querySelectorAll('svg')).toHaveLength(1);
+      expect(buttons[0].getAttribute('aria-current')).toBe('page');
       expect(screen.queryByRole('button', { name: 'Toggle theme' })).toBeNull();
       const workspace = document.querySelector('.w2h-workspace')!;
       expect(within(workspace as HTMLElement).queryByRole('button', { name: /theme/i })).toBeNull();
       expect(screen.getAllByRole('main')).toHaveLength(1);
       expect(screen.queryByText('Interactive concept')).toBeNull();
-      expect(header.compareDocumentPosition(workspace) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+      expect(navigation.compareDocumentPosition(workspace) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+      fireEvent.click(buttons[1]);
+      expect(buttons[1].getAttribute('aria-current')).toBe('page');
+      expect(workspace.isConnected).toBe(true);
+      expect(workspace.closest('section')?.hidden).toBe(true);
     });
 
     it('groups named mode icons and settings in the Document toolbar and keeps secondary panels closed', () => {
