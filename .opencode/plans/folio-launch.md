@@ -37,7 +37,11 @@ delete browser drafts as part of deployment.
 - Intended site: `https://anivaryam.github.io/folio/`
 - Durable local checkout: `/home/anivaryam/projects/folio`
 - Branch: `main`
-- Deployment commit/run/live proof: pending.
+- Initial release commit: `1aacf92daf5c92928c00ac786d46d1fdf5260004`.
+- Pages mode: workflow; site: `https://anivaryam.github.io/folio/`.
+- Deployment run: `https://github.com/anivaryam/folio/actions/runs/50642717307`.
+- Hosted verification/deployment: successful; HTTPS enforced.
+- Public-site proof: all six browser scenarios pass, detailed below.
 
 ## Verification record
 - Extracted application builds; lint/typecheck pass. Real production-browser
@@ -90,3 +94,21 @@ delete browser drafts as part of deployment.
 - The initial-import `git diff --check` reports inherited trailing whitespace
   and mixed Tailwind indentation. Retained donor formatting rather than broadly
   reformatting validated engines; no formatter gate is configured. Lint passes.
+
+## Public-site verification — 2026-12-20
+- Hosted release run `50642717307` passed every gate and deployed successfully.
+  GitHub Pages serves `https://anivaryam.github.io/folio/` over enforced HTTPS.
+- Live HTML exactly matches local verified `dist/index.html`, including the
+  `/folio/` base and fingerprinted JS/CSS assets.
+- First live run passed the five tool/draft/layout scenarios. The storage-warning
+  assertion was ambiguous once Radix's accessibility announcer repeated the toast
+  text. Changed only that locator to exact text; no application code changed.
+- Retest against the public URL: **6/6 passed**, including blocked storage,
+  native-underline conversion in all modes, blob-image restoration, WebP/ZIP
+  downloads, combiner, handoff, reload restoration, and desktop/mobile axe checks.
+  Receipt: `01MAA0P1FZEAY8PHY5DHR6AYW4`; cleanup verified.
+- The source site's Pages settings still report its original root URL and
+  workflow deployment. No source-site code or settings were changed.
+- Follow-up commit contains only the exact-match assertion and this launch
+  record. Existing unit/lint/type/build proof remains current for all runtime
+  code; the normal hosted workflow also runs for that follow-up.

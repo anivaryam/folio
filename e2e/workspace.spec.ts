@@ -216,7 +216,7 @@ test("unavailable browser storage warns once and still permits switching without
     Object.defineProperty(window, "indexedDB", { get() { throw new DOMException("Blocked", "SecurityError"); } });
   });
   await page.goto("./");
-  await expect(page.getByText("Progress is kept for this session only")).toBeVisible();
+  await expect(page.getByText("Progress is kept for this session only", { exact: true })).toBeVisible();
   await page.getByRole("textbox", { name: "Word document content" }).fill("Session work.");
   await navigate(page, "Image Extractor");
   await navigate(page, "Word to HTML");
