@@ -38,6 +38,8 @@ delete browser drafts as part of deployment.
 - Durable local checkout: `/home/anivaryam/projects/folio`
 - Branch: `main`
 - Initial release commit: `1aacf92daf5c92928c00ac786d46d1fdf5260004`.
+- Latest runtime release: `c988fc34ab97c1c72d7df6f93146b8124b4fca23`
+  (dark three-icon rail); public verification recorded below.
 - Pages mode: workflow; site: `https://anivaryam.github.io/folio/`.
 - Deployment run: `https://github.com/anivaryam/folio/actions/runs/50642717307`.
 - Hosted verification/deployment: successful; HTTPS enforced.
@@ -140,3 +142,24 @@ delete browser drafts as part of deployment.
 - User authorized publication on 2026-12-21. Fresh production build and
   whitespace checks pass; publish through the existing gated Pages workflow,
   then verify the public artifact and all seven browser scenarios.
+
+## Dark revision publication — 2026-12-21
+- Published runtime commit `c988fc34ab97c1c72d7df6f93146b8124b4fca23` from
+  `main` in `/home/anivaryam/projects/folio`.
+- Successful hosted verification/deployment:
+  `https://github.com/anivaryam/folio/actions/runs/50654267897`.
+  All 22 unit-test files, lint, types, production audit/build and seven
+  production-browser scenarios passed before deployment.
+- Public URL: `https://anivaryam.github.io/folio/`; HTTPS enforced.
+  The public index and all five referenced JS/CSS files match the tested local
+  production build byte-for-byte.
+- Initial live audit caught the CSS dialog during its 150ms opening fade.
+  A controlled public-browser diagnostic reproduced low contrast at 30ms
+  (opacity 0.295) and no violations once the same dialog reached opacity 1.
+  Receipt: `01MAA6YW5698KD0NWXMJS2Y5BE`.
+- The audit now waits for the dialog's actual animations to finish and asserts
+  opacity 1 before scanning. No colors, rules or application behavior changed.
+  All seven live browser scenarios then passed:
+  `01MAA6ZXFQMDRGAFQ2RMYAF1CM`; owned-browser cleanup verified.
+- This follow-up changes only test synchronization and this journal; runtime
+  assets are unchanged. The existing gated workflow runs for the follow-up too.

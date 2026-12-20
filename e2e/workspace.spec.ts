@@ -245,7 +245,13 @@ test("dark document content, heading labels, and portaled settings retain readab
   }
   await page.screenshot({ path: "test-results/folio-dark-document-1440.png", fullPage: true });
   await page.getByRole("button", { name: "Custom CSS", exact: true }).click();
-  await expect(page.getByRole("dialog", { name: "Custom CSS", exact: true })).toBeVisible();
+  const dialog = page.getByRole("dialog", { name: "Custom CSS", exact: true });
+  await expect(dialog).toBeVisible();
+  // A visible dialog can still be mid-fade, temporarily reducing text contrast.
+  await dialog.evaluate(async element => {
+    await Promise.all(element.getAnimations({ subtree: true }).map(animation => animation.finished));
+  });
+  await expect(dialog).toHaveCSS("opacity", "1");
   const scan = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"]).analyze();
   expect(scan.violations.map(issue => ({ id: issue.id, targets: issue.nodes.map(node => node.target) }))).toEqual([]);
 });
