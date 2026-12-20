@@ -1,0 +1,9 @@
+processes:
+  web:
+    cmd: npm run preview -- --host 127.0.0.1 --port ${ports.web.http} --strictPort
+    ports:
+      http: 4173
+    ready_when:
+      http: '${urls.web.http}/folio/'
+    foreign_listener: reject
+    restart: never

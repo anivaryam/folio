@@ -1,0 +1,696 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="description" content="Folio: an interactive design concept for a single-tab Word to HTML, Image Extractor, and Image Resizer workspace.">
+    <meta name="color-scheme" content="light">
+    <title>Folio — Your content, in flow</title>
+    <style>
+      :root {
+        --canvas: #f7f8fa;
+        --surface: #fff;
+        --sidebar: #f0f1f5;
+        --ink: #242536;
+        --muted: #696a7c;
+        --line: #e4e5ed;
+        --purple: #6550c8;
+        --purple-dark: #5140ac;
+        --purple-soft: #eeebfa;
+        --sans: Inter, ui-sans-serif, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+        --mono: "SFMono-Regular", Consolas, "Liberation Mono", monospace;
+      }
+      * { box-sizing: border-box; }
+      [hidden] { display: none !important; }
+      body { margin: 0; color: var(--ink); background: var(--canvas); font: 14px/1.5 var(--sans); }
+      button, input, select, textarea { font: inherit; color: inherit; }
+      button, select, summary { cursor: pointer; }
+      button { border: 0; }
+      button:disabled { cursor: not-allowed; opacity: .5; }
+      button, a, input, textarea, select { -webkit-tap-highlight-color: transparent; }
+      :focus-visible { outline: 3px solid var(--purple); outline-offset: 4px; }
+      h1, h2, h3, p { margin: 0; }
+      svg { width: 19px; height: 19px; flex-shrink: 0; vertical-align: middle; }
+      .definitions { position: absolute; width: 0; height: 0; overflow: hidden; }
+      .sr-only { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap; border: 0; }
+      .skip-link { position: fixed; top: -70px; left: 16px; z-index: 10; padding: 12px 18px; border: 1px solid var(--purple); border-radius: 8px; color: var(--purple); background: white; }
+      .skip-link:focus { top: 12px; }
+      .eyebrow { font-size: 10px; font-weight: 700; letter-spacing: .12em; text-transform: uppercase; color: var(--muted); }
+      .muted { color: var(--muted); }
+      .pill { display: inline-flex; align-items: center; gap: 6px; padding: 4px 9px; border-radius: 5px; font-size: 10px; font-weight: 600; white-space: nowrap; color: var(--muted); background: #f0f1f5; }
+      .pill-purple { color: var(--purple-dark); background: var(--purple-soft); }
+      .pill svg { width: 13px; height: 13px; }
+      .button { min-height: 37px; display: inline-flex; align-items: center; justify-content: center; gap: 8px; padding: 8px 13px; border: 1px solid var(--line); border-radius: 7px; color: #505166; background: var(--surface); font-size: 12px; font-weight: 550; text-decoration: none; transition: background .15s, border-color .15s; }
+      .button:hover { background: #f4f2fb; border-color: #cfc8ea; }
+      .button svg { width: 15px; height: 15px; }
+      .primary { color: white; border-color: var(--purple); background: var(--purple); box-shadow: 0 2px 3px #43358c12; }
+      .primary:hover { background: var(--purple-dark); border-color: var(--purple-dark); }
+      .quiet { background: transparent; border-color: transparent; }
+      .icon-button { width: 34px; height: 34px; display: inline-grid; place-items: center; padding: 7px; border-radius: 7px; background: transparent; color: var(--muted); }
+      .icon-button:hover { color: var(--purple); background: var(--purple-soft); }
+      .small-button { min-height: 30px; padding: 5px 9px; font-size: 11px; }
+      .app { display: grid; grid-template-columns: 228px minmax(0, 1fr); min-height: 100dvh; }
+      .sidebar { position: sticky; top: 0; display: flex; flex-direction: column; height: 100dvh; padding: 30px 16px 19px; background: var(--sidebar); border-right: 1px solid var(--line); }
+      .brand { display: flex; align-items: center; gap: 10px; padding: 0 10px; }
+      .brand-mark { display: grid; place-items: center; width: 34px; height: 37px; border-radius: 9px; color: white; background: var(--purple); transform: rotate(-5deg); }
+      .brand-mark svg { width: 23px; height: 23px; }
+      .brand-name { font-size: 28px; font-weight: 650; letter-spacing: -1.6px; line-height: 1; }
+      .brand-caption { margin: 13px 0 0 10px; font-size: 11px; color: var(--muted); }
+      .nav-label { margin: 30px 13px 11px; }
+      .tool-nav { display: grid; gap: 5px; }
+      .nav-tool { position: relative; display: flex; align-items: center; gap: 11px; width: 100%; min-height: 67px; padding: 13px 12px; border: 1px solid transparent; border-radius: 9px; text-align: left; background: transparent; }
+      .nav-tool > svg { width: 20px; height: 20px; color: #79798e; }
+      .nav-tool:hover { background: #e9e9f1; }
+      .nav-tool[aria-current="page"] { border-color: #ddd6f5; background: #e8e3f8; color: var(--purple-dark); }
+      .nav-tool[aria-current="page"] > svg { color: var(--purple); }
+      .nav-tool strong { display: block; font-size: 12px; font-weight: 600; }
+      .nav-tool small { display: flex; align-items: center; gap: 5px; margin-top: 3px; color: #625e75; font-size: 10px; }
+      .nav-tool small::before { content: ""; width: 4px; height: 4px; border-radius: 50%; background: #7a9b84; }
+      .nav-tool kbd { margin-left: auto; color: #747186; font: 10px var(--sans); }
+      .content { min-width: 0; }
+      .topbar { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 10px; min-height: 67px; padding: 13px 32px; background: #ffffffb3; border-bottom: 1px solid var(--line); }
+      .breadcrumbs { display: flex; align-items: center; gap: 12px; color: var(--muted); font-size: 11px; }
+      .breadcrumbs svg { width: 13px; height: 13px; color: #828395; }
+      #breadcrumb-tool { color: #424356; font-weight: 550; }
+      main { max-width: 1740px; margin: 0 auto; padding: 30px 32px 22px; }
+      h1 { font-size: 30px; font-weight: 600; letter-spacing: -1.1px; line-height: 1.35; }
+      .modebar { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 12px; padding: 13px 0 17px; }
+      .mode-group { display: flex; align-items: center; gap: 12px; }
+      .mode-group > span { color: var(--muted); font-size: 11px; }
+      .segmented { display: inline-flex; align-items: center; gap: 3px; padding: 3px; border: 1px solid var(--line); border-radius: 7px; background: #eeeff4; }
+      .segmented label { position: relative; margin: 0; }
+      .segmented input { position: absolute; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer; }
+      .segmented label span, .segmented button { display: flex; align-items: center; justify-content: center; gap: 6px; min-height: 29px; padding: 5px 12px; border: 1px solid transparent; border-radius: 5px; color: #696a7e; background: transparent; font-size: 11px; }
+      .segmented input:checked + span, .segmented button[aria-pressed="true"] { color: var(--purple-dark); border-color: #e1ddec; background: white; box-shadow: 0 1px 3px #2721390a; }
+      .segmented input:focus-visible + span { outline: 3px solid var(--purple); outline-offset: 3px; }
+      .segmented svg { width: 13px; height: 13px; }
+      .mode-actions { display: flex; align-items: center; gap: 13px; }
+      .switch { display: inline-flex; align-items: center; gap: 8px; font-size: 11px; color: #5c5d72; cursor: pointer; }
+      .switch input { appearance: none; width: 27px; height: 16px; margin: 0; padding: 2px; border: 0; border-radius: 20px; background: #b0b1c1; cursor: pointer; }
+      .switch input::before { content: ""; display: block; width: 12px; height: 12px; border-radius: 50%; background: white; transition: transform .15s; }
+      .switch input:checked { background: var(--purple); }
+      .switch input:checked::before { transform: translateX(11px); }
+      .editor-grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 18px; }
+      .panel { min-width: 0; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); box-shadow: 0 3px 8px #20203302; overflow: hidden; }
+      .editor-panel { display: flex; flex-direction: column; height: max(440px, calc(100dvh - 280px)); }
+      .panel-header { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 10px; min-height: 58px; padding: 12px 17px; border-bottom: 1px solid var(--line); }
+      .panel-title { display: flex; align-items: center; gap: 8px; }
+      .panel-title > svg { width: 15px; height: 15px; color: #858298; }
+      .panel-title h2 { font-size: 12px; font-weight: 600; }
+      .panel-title .pill { padding: 2px 6px; font-size: 9px; }
+      .panel-header .segmented { padding: 2px; background: #f3f3f7; }
+      .panel-header .segmented button { padding: 4px 8px; min-height: 25px; font-size: 10px; }
+      .document-body { flex: 1; min-height: 0; display: flex; flex-direction: column; padding: 29px 30px 15px; overflow: auto; }
+      .document-kicker { margin-bottom: 13px; color: #786d58; font-size: 9px; font-weight: 600; letter-spacing: .15em; text-transform: uppercase; }
+      .document-title { display: block; width: 100%; padding: 0; margin: 0 0 17px; border: 0; border-radius: 3px; color: #363344; background: transparent; font: 26px/1.3 Georgia, "Times New Roman", serif; letter-spacing: -.6px; }
+      .document-input { width: 100%; flex: 1; min-height: 260px; padding: 0; border: 0; border-radius: 3px; resize: none; color: #636171; background: transparent; font: 14px/1.95 Georgia, "Times New Roman", serif; }
+      .document-input:focus-visible, .document-title:focus-visible { outline-offset: 5px; }
+      .panel-footer { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 10px; min-height: 44px; padding: 12px 17px; border-top: 1px solid var(--line); color: var(--muted); font-size: 10px; }
+      .panel-footer svg { width: 12px; height: 12px; }
+      .panel-footer span { display: inline-flex; align-items: center; gap: 5px; }
+      .output-body { flex: 1; min-height: 0; overflow: auto; background: #fcfcfe; }
+      .code-lines { counter-reset: line; margin: 0; padding: 23px 17px 22px 0; color: #56536c; font: 11px/2.05 var(--mono); white-space: pre-wrap; overflow-wrap: anywhere; }
+      .code-line { position: relative; display: block; padding: 0 0 0 45px; min-height: 22px; }
+      .code-line::before { counter-increment: line; content: counter(line); position: absolute; left: 0; width: 29px; text-align: right; color: #8a889c; font-size: 10px; user-select: none; }
+      .tag { color: #7960ac; }
+      .attribute { color: #a06149; }
+      .code-comment { color: #6d6e7e; }
+      .output-preview { padding: 27px 30px; color: #5b596a; font-size: 13px; line-height: 1.85; overflow-wrap: anywhere; }
+      .output-preview h2 { position: relative; margin: 0 0 15px; color: #383445; font: 26px/1.35 Georgia, serif; }
+      .output-preview h3 { position: relative; margin: 23px 0 10px; color: #383445; font-size: 16px; font-weight: 600; }
+      .output-preview p + p { margin-top: 15px; }
+      .output-preview ul { padding-left: 18px; }
+      .show-heading-labels .output-preview [data-heading]::before { content: attr(data-heading); position: absolute; top: 5px; left: -24px; color: var(--purple); font: 8px/1.5 var(--mono); }
+      .validation-bar { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 8px; margin-top: 16px; padding: 11px 14px; border: 1px solid #e0e8e3; border-radius: 7px; background: #f0f6f2; color: #55745f; font-size: 10px; }
+      .validation-bar span { display: flex; align-items: center; gap: 7px; }
+      .validation-bar svg { width: 14px; height: 14px; }
+      .workspace-footer { display: flex; justify-content: space-between; gap: 14px; margin-top: 20px; color: var(--muted); font-size: 10px; line-height: 1.8; }
+      .workspace-footer span { display: flex; gap: 6px; align-items: center; }
+      .workspace-footer svg { width: 12px; height: 12px; }
+      .extractor-layout { display: grid; grid-template-columns: minmax(225px, .8fr) minmax(0, 2fr); align-items: start; gap: 20px; }
+      .source-body { padding: 20px; }
+      .dropzone { display: grid; place-items: center; gap: 8px; padding: 28px 13px 23px; border: 1px dashed #d1cbe5; border-radius: 8px; text-align: center; background: #faf9fe; }
+      .dropzone > svg { width: 29px; height: 29px; margin-bottom: 5px; color: #9384c5; }
+      .dropzone strong { font-size: 12px; font-weight: 550; }
+      .dropzone p { max-width: 175px; color: var(--muted); font-size: 10px; line-height: 1.8; }
+      .dropzone .button { margin-top: 5px; }
+      .field-label { display: block; margin: 19px 0 8px; font-size: 11px; font-weight: 550; }
+      .field-note { margin-top: 8px; color: var(--muted); font-size: 10px; line-height: 1.8; }
+      .source-input { display: block; width: 100%; min-height: 155px; padding: 12px; border: 1px solid var(--line); border-radius: 7px; resize: vertical; font-size: 11px; line-height: 1.8; background: #fcfcfe; }
+      .results-heading { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 12px; margin-bottom: 14px; }
+      .results-heading h2 { display: flex; align-items: center; gap: 9px; font-size: 13px; font-weight: 600; }
+      .results-heading > span { color: var(--muted); font-size: 10px; }
+      .image-group { padding: 16px; }
+      .image-group + .image-group { margin-top: 15px; }
+      .group-heading { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 13px; }
+      .group-heading h3 { font-size: 11px; font-weight: 600; }
+      .group-heading h3 span { margin-left: 7px; color: var(--muted); font-size: 10px; font-weight: 400; }
+      .image-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 11px; }
+      .image-card { position: relative; min-width: 0; padding: 5px; border: 1px solid var(--line); border-radius: 7px; cursor: pointer; }
+      .image-card:has(input:checked) { border-color: #a998df; background: #f9f7ff; box-shadow: 0 0 0 1px #a998df; }
+      .image-card input { position: absolute; z-index: 1; top: 12px; left: 11px; width: 15px; height: 15px; margin: 0; accent-color: var(--purple); cursor: pointer; }
+      .image-art { display: block; width: 100%; height: auto; aspect-ratio: 1.45; border-radius: 4px; background: #f1ece4; }
+      .image-caption { display: block; padding: 8px 5px 5px; }
+      .image-caption strong { display: block; font-size: 10px; font-weight: 550; overflow-wrap: anywhere; }
+      .image-caption small { display: block; margin-top: 3px; color: var(--muted); font-size: 9px; }
+      .selection-bar { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 12px; margin-top: 17px; padding: 13px 15px; border: 1px solid #ded7f1; border-radius: 8px; background: #f0edf9; }
+      .selection-bar > span { color: var(--purple-dark); font-size: 11px; }
+      .selection-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+      .resizer-layout { display: grid; grid-template-columns: minmax(0, 1fr) 268px; gap: 20px; align-items: start; }
+      .preview-header { min-height: 56px; }
+      .preview-header label { display: flex; align-items: center; gap: 7px; }
+      .preview-header select { max-width: 240px; min-height: 30px; padding: 4px 8px; border: 1px solid var(--line); border-radius: 5px; background: white; font-size: 11px; }
+      .preview-stage { display: grid; place-items: center; min-height: 355px; padding: 35px; background-color: #f0f0f5; background-image: radial-gradient(#d7d7e2 .7px, transparent .7px); background-size: 12px 12px; }
+      .resize-frame { position: relative; width: min(100%, 550px); aspect-ratio: 3 / 2; background: white; border: 1px solid #8c79cb; box-shadow: 0 9px 26px #38334e15; }
+      .resize-frame > svg { display: block; width: 100%; height: 100%; }
+      .crop-grid { position: absolute; inset: 0; pointer-events: none; background: linear-gradient(to right, transparent 33.1%, #ffffff80 33.1%, #ffffff80 33.4%, transparent 33.4%, transparent 66.4%, #ffffff80 66.4%, #ffffff80 66.7%, transparent 66.7%), linear-gradient(to bottom, transparent 33.1%, #ffffff80 33.1%, #ffffff80 33.4%, transparent 33.4%, transparent 66.4%, #ffffff80 66.4%, #ffffff80 66.7%, transparent 66.7%); }
+      .frame-corner { position: absolute; width: 7px; height: 7px; border: 1px solid var(--purple); background: white; }
+      .frame-corner:nth-of-type(2) { top: -4px; left: -4px; }
+      .frame-corner:nth-of-type(3) { top: -4px; right: -4px; }
+      .frame-corner:nth-of-type(4) { bottom: -4px; left: -4px; }
+      .frame-corner:nth-of-type(5) { bottom: -4px; right: -4px; }
+      .dimension-label { position: absolute; bottom: -27px; left: 50%; transform: translateX(-50%); color: #6c6583; font: 10px var(--mono); white-space: nowrap; }
+      .preview-toolbar { display: flex; justify-content: space-between; gap: 10px; padding: 12px 16px; color: var(--muted); font-size: 10px; border-top: 1px solid var(--line); }
+      .queue-heading { display: flex; align-items: center; gap: 8px; margin: 22px 0 12px; font-size: 11px; font-weight: 600; }
+      .queue { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
+      .queue-item { min-width: 0; padding: 6px; border: 1px solid var(--line); border-radius: 8px; background: white; text-align: left; }
+      .queue-item[aria-pressed="true"] { border-color: #a998df; box-shadow: 0 0 0 1px #a998df; }
+      .queue-item svg { display: block; width: 100%; height: auto; aspect-ratio: 1.8; border-radius: 4px; }
+      .queue-item span { display: block; padding: 7px 3px 3px; font-size: 10px; overflow-wrap: anywhere; }
+      .resize-settings { padding: 19px; }
+      .resize-settings h2 { font-size: 12px; font-weight: 600; }
+      .resize-settings .field-label { margin-top: 17px; font-size: 10px; }
+      .resize-settings input:not([type="checkbox"], [type="range"]), .resize-settings select { width: 100%; min-width: 0; height: 35px; padding: 7px 9px; border: 1px solid var(--line); border-radius: 5px; background: white; font-size: 11px; }
+      .dimensions { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+      .dimensions label { display: block; margin: 14px 0 6px; color: var(--muted); font-size: 10px; }
+      .check-label { display: flex; align-items: center; gap: 7px; margin-top: 12px; font-size: 10px; color: #5c5d72; }
+      .check-label input { margin: 0; width: 13px; height: 13px; accent-color: var(--purple); }
+      .settings-divider { margin: 20px 0 17px; border: 0; border-top: 1px solid var(--line); }
+      .range-label { display: flex; align-items: center; justify-content: space-between; }
+      input[type="range"] { width: 100%; margin: 10px 0 0; accent-color: var(--purple); }
+      .export-summary { margin: 18px -19px -19px; padding: 16px 19px; border-top: 1px solid var(--line); background: #faf9fd; }
+      .export-summary > p { display: flex; align-items: center; gap: 6px; margin-bottom: 12px; color: var(--muted); font-size: 10px; }
+      .export-summary svg { width: 13px; height: 13px; }
+      .export-summary .button { width: 100%; }
+      .toast { position: fixed; bottom: 25px; left: calc(50% + 90px); z-index: 5; transform: translateX(-50%); max-width: min(470px, calc(100% - 32px)); padding: 12px 18px; border: 1px solid #59516f; border-radius: 9px; color: white; background: #383245; box-shadow: 0 4px 20px #2421301a; font-size: 12px; }
+      dialog { width: min(460px, calc(100% - 32px)); max-height: calc(100dvh - 48px); padding: 27px; border: 1px solid var(--line); border-radius: 15px; color: var(--ink); background: white; box-shadow: 0 24px 80px #25203630; }
+      dialog::backdrop { background: #25213845; backdrop-filter: blur(3px); }
+      .dialog-heading { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 14px; }
+      .dialog-heading h2 { font-size: 19px; letter-spacing: -.4px; font-weight: 600; }
+      .dialog-heading .icon-button { margin: -8px -8px -8px 0; }
+      .dialog-copy { color: var(--muted); font-size: 12px; line-height: 1.9; }
+      .dialog-copy p + p { margin-top: 13px; }
+      .dialog-copy strong { color: #4e4665; font-weight: 600; }
+      .dialog-bottom { display: flex; justify-content: flex-end; gap: 8px; margin-top: 23px; }
+      .setting-row { display: flex; align-items: flex-start; justify-content: space-between; gap: 20px; padding: 17px 0; border-bottom: 1px solid var(--line); }
+      .setting-row span { display: block; font-size: 12px; }
+      .setting-row small { display: block; margin-top: 5px; color: var(--muted); font-size: 10px; }
+      .setting-row .switch { padding-top: 2px; }
+      .manual-copy { width: 100%; height: 145px; margin-top: 16px; padding: 10px; border: 1px solid var(--line); border-radius: 6px; font: 11px/1.8 var(--mono); resize: vertical; }
+      @media (min-width: 1600px) { main { padding-top: 38px; } .document-body { padding: 35px 40px 20px; } .code-lines { font-size: 12px; } }
+      @media (max-width: 1150px) { .app { grid-template-columns: 204px minmax(0, 1fr); } .sidebar { padding-inline: 10px; } main { padding: 25px 22px; } .topbar { padding-inline: 22px; } .resizer-layout { grid-template-columns: minmax(0, 1fr) 240px; gap: 14px; } .document-body { padding: 24px; } .extractor-layout { grid-template-columns: 230px minmax(0, 1fr); gap: 14px; } .image-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } .preview-stage { padding: 30px 22px 45px; min-height: 320px; } }
+      @media (max-width: 930px) {
+        .app { grid-template-columns: 182px minmax(0, 1fr); }
+        .sidebar { padding-inline: 8px; }
+        .brand { padding-left: 10px; }
+        .brand-name { font-size: 26px; }
+        .brand-caption { font-size: 10px; }
+        .nav-tool { gap: 8px; padding-inline: 9px; }
+        .nav-tool strong { font-size: 11px; }
+        .nav-tool small { font-size: 9px; }
+        .nav-tool kbd { display: none; }
+        .editor-grid { gap: 12px; }
+        .document-body { padding: 23px 20px; }
+        .document-title { font-size: 22px; }
+        .panel-header { padding-inline: 12px; }
+        .code-lines { font-size: 10px; }
+        .code-line { padding-left: 34px; }
+        .code-line::before { width: 23px; }
+        .extractor-layout { grid-template-columns: 1fr; }
+        .source-body { display: grid; grid-template-columns: .9fr 1.1fr; gap: 16px; }
+        .source-body .field-label { margin-top: 0; }
+        .image-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+        .resizer-layout { grid-template-columns: 1fr; }
+        .resize-settings { display: grid; grid-template-columns: 1fr 1fr; gap: 0 25px; }
+        .settings-divider { display: none; }
+        .export-summary { grid-column: 1 / -1; margin-top: 22px; }
+        .resize-settings .export-section h2 { margin-top: 0; }
+        .workspace-footer { flex-direction: column; gap: 3px; }
+      }
+      @media (max-width: 720px) {
+        .app { display: block; }
+        .sidebar { position: sticky; top: -48px; z-index: 3; width: 100%; height: auto; padding: 18px 18px 12px; border-right: 0; border-bottom: 1px solid var(--line); }
+        .brand { padding: 0; }
+        .brand-mark { width: 28px; height: 30px; border-radius: 7px; }
+        .brand-mark svg { width: 19px; height: 19px; }
+        .brand-name { font-size: 25px; }
+        .brand-caption { position: absolute; right: 20px; top: 15px; margin: 9px 0 0; font-size: 10px; }
+        .nav-label { display: none; }
+        .tool-nav { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 5px; margin-top: 19px; }
+        .nav-tool { display: flex; justify-content: center; flex-direction: column; gap: 6px; min-height: 65px; padding: 9px 4px; text-align: center; border-radius: 7px; }
+        .nav-tool > svg { width: 17px; height: 17px; }
+        .nav-tool strong { font-size: 10px; font-weight: 550; }
+        .nav-tool small { display: none; }
+        .topbar { min-height: 49px; padding: 8px 19px; gap: 8px; }
+        .breadcrumbs { font-size: 10px; gap: 7px; }
+        .breadcrumbs > svg:first-child, .breadcrumbs > span:first-of-type { display: none; }
+        main { padding: 23px 18px; }
+        h1 { font-size: 27px; }
+        .modebar { align-items: stretch; padding-top: 5px; }
+        .mode-group { gap: 9px; }
+        .mode-group > span { font-size: 10px; }
+        .segmented label span { padding-inline: 10px; font-size: 10px; }
+        .segmented label span svg { display: none; }
+        .mode-actions { width: 100%; justify-content: space-between; padding-top: 2px; }
+        .editor-grid { grid-template-columns: 1fr; gap: 17px; }
+        .editor-panel { height: 440px; }
+        .document-body { padding: 27px 24px; }
+        .document-title { font-size: 27px; }
+        .document-input { font-size: 14px; }
+        .panel-header { min-height: 57px; padding-inline: 16px; }
+        .code-lines { font-size: 11px; }
+        .code-line { padding-left: 43px; }
+        .code-line::before { width: 29px; }
+        .validation-bar { align-items: flex-start; font-size: 9px; line-height: 1.8; }
+        .source-body { display: block; }
+        .source-body .field-label { margin-top: 20px; }
+        .source-input { min-height: 120px; }
+        .dropzone { padding-block: 21px; }
+        .image-group { padding: 12px; }
+        .image-grid { gap: 8px; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+        .image-caption strong { font-size: 10px; }
+        .group-heading h3 span { display: none; }
+        .selection-actions { width: 100%; }
+        .selection-actions .button { flex: 1; font-size: 10px; padding-inline: 8px; }
+        .preview-header select { max-width: 195px; }
+        .preview-stage { min-height: 265px; padding: 26px 24px 46px; }
+        .resize-settings { grid-template-columns: 1fr; gap: 0; }
+        .resize-settings .export-section h2 { margin-top: 23px; padding-top: 20px; border-top: 1px solid var(--line); }
+        .queue { gap: 9px; }
+        .queue-item span { font-size: 9px; }
+        .queue-item svg { aspect-ratio: 1.35; }
+        .toast { left: 50%; bottom: 16px; width: max-content; font-size: 11px; }
+        .workspace-footer { font-size: 9px; }
+      }
+      @media (prefers-reduced-motion: reduce) { *, *::before { transition: none !important; scroll-behavior: auto !important; } }
+    </style>
+  </head>
+  <body class="show-heading-labels">
+    <!-- Standalone review surface, following docs/mockups conventions. Production
+         components and processing engines are deliberately not duplicated here. -->
+    <svg class="definitions" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
+      <defs>
+        <symbol id="i-folio" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M5 5h14v15H5zM8 2h11M2 8v12M9 10h6M9 14h4"/></g></symbol>
+        <symbol id="i-file" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8zM14 2v6h6M8 13h8M8 17h5"/></g></symbol>
+        <symbol id="i-images" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="7" y="3" width="15" height="15" rx="2"/><path d="M17 22H4a2 2 0 0 1-2-2V7M7 14l4-4 4 4 3-3 4 4"/><circle cx="17" cy="7" r="1"/></g></symbol>
+        <symbol id="i-resize" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M15 3h6v6M21 3l-7 7M9 21H3v-6M3 21l7-7M3 10V5a2 2 0 0 1 2-2h5M14 21h5a2 2 0 0 0 2-2v-5"/></g></symbol>
+        <symbol id="i-grid" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.6"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></g></symbol>
+        <symbol id="i-check" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m8 12 3 3 5-6"/><circle cx="12" cy="12" r="9"/></g></symbol>
+        <symbol id="i-settings" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><path d="M4 7h16M4 17h16"/><circle cx="9" cy="7" r="3" fill="var(--surface)"/><circle cx="15" cy="17" r="3" fill="var(--surface)"/></g></symbol>
+        <symbol id="i-lock" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><rect x="5" y="10" width="14" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></g></symbol>
+        <symbol id="i-arrow" viewBox="0 0 24 24"><path d="M4 12h16m-6-6 6 6-6 6" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+        <symbol id="i-chevron" viewBox="0 0 24 24"><path d="m9 6 6 6-6 6" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+        <symbol id="i-layers" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="m12 3 10 5-10 5L2 8zM2 12l10 5 10-5M2 16l10 5 10-5"/></g></symbol>
+        <symbol id="i-code" viewBox="0 0 24 24"><path d="m8 6-6 6 6 6m8-12 6 6-6 6M14 4l-4 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+        <symbol id="i-copy" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V4H4v12h4"/></g></symbol>
+        <symbol id="i-eye" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.7"><path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/></g></symbol>
+        <symbol id="i-info" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M12 11v6m0-10v.2"/></g></symbol>
+        <symbol id="i-close" viewBox="0 0 24 24"><path d="m6 6 12 12M6 18 18 6" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></symbol>
+        <symbol id="i-upload" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M12 16V3m-5 5 5-5 5 5M4 15v5h16v-5"/></g></symbol>
+        <symbol id="i-download" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v13m-5-5 5 5 5-5M4 16v5h16v-5"/></g></symbol>
+        <symbol id="i-blog" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M7 8h5v5H7zM15 8h2M15 12h2M7 16h10"/></g></symbol>
+        <symbol id="i-bag" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M5 7h14l2 14H3zM9 8V5a3 3 0 0 1 6 0v3"/></g></symbol>
+        <!-- Original, local SVG sample assets: no external photos or uploads. -->
+        <symbol id="art-desk" viewBox="0 0 600 400">
+          <path fill="#e8e3da" d="M0 0h600v400H0z"/><path fill="#ded7cc" d="M0 271h600v129H0z"/>
+          <path fill="#f7f3ea" d="M53 56h146v188H53z"/><path fill="#fdfaf3" d="M65 68h121v165H65z"/><path fill="#d2c8b5" d="M77 81h97v4H77zM77 91h97v2H77z"/>
+          <path fill="#c3b49e" d="M0 310h600v20H0z"/><path fill="#e9d8bd" d="M0 294h600v21H0z"/>
+          <ellipse cx="334" cy="293" rx="146" ry="11" fill="#b6a68f" opacity=".22"/>
+          <rect x="210" y="126" width="230" height="145" rx="7" fill="#4e505a"/><rect x="218" y="134" width="214" height="126" rx="2" fill="#bab8b1"/>
+          <path fill="#d0cfc6" d="M218 206c53-61 102-42 144-72h70v126H218z"/><path fill="#929b8b" d="M218 235c66-57 124-7 214-60v85H218z"/>
+          <path fill="#72737a" d="M311 270h28v21h-28z"/><path fill="#8a898b" d="M283 290h85v5h-85z"/>
+          <rect x="226" y="297" width="167" height="8" rx="3" fill="#f3f0e8"/><path fill="#d5c7b4" d="M232 299h153v2H232z"/>
+          <path fill="none" stroke="#767d73" stroke-width="5" d="M131 293v-96l44-41"/><path fill="#818c7c" d="m153 145 29 30 15-40z"/><ellipse cx="130" cy="294" rx="33" ry="5" fill="#818c7c"/>
+          <path fill="#b7856e" d="M482 251h47l-6 42h-35z"/><path fill="none" stroke="#738568" stroke-width="3" d="M504 253v-60m0 44-17-22m17 10 17-19"/>
+          <ellipse cx="485" cy="209" rx="9" ry="20" fill="#889978" transform="rotate(-35 485 209)"/><ellipse cx="520" cy="201" rx="9" ry="20" fill="#718365" transform="rotate(30 520 201)"/><ellipse cx="504" cy="186" rx="8" ry="19" fill="#8c9a7b"/>
+          <rect x="410" y="286" width="37" height="8" rx="2" fill="#b29e88"/><rect x="408" y="282" width="37" height="5" rx="1" fill="#f1e9db"/>
+          <path fill="#f4eee3" d="M0 330h600v70H0z" opacity=".2"/>
+        </symbol>
+        <symbol id="art-notebook" viewBox="0 0 600 400">
+          <path fill="#e9dfd4" d="M0 0h600v400H0z"/><path fill="#e4d8ca" d="m0 315 600-99v184H0z"/><ellipse cx="315" cy="321" rx="145" ry="23" fill="#a28c72" opacity=".12"/>
+          <g transform="rotate(-12 300 200)"><rect x="187" y="60" width="227" height="277" rx="8" fill="#d4c6b0"/><rect x="180" y="53" width="227" height="277" rx="8" fill="#b98c59"/><path fill="#ad804f" d="M194 53h8v277h-8z"/><path fill="#e7d8bd" d="M398 55h7v272h-7z"/><rect x="246" y="107" width="102" height="53" rx="1" fill="#c79d6b"/><path fill="#8a623d" d="M268 125h59v2h-59zM285 138h24v2h-24z"/><path fill="#7c6550" d="M375 54h5v276h-5z"/></g>
+          <g transform="rotate(19 446 210)"><rect x="442" y="97" width="9" height="214" rx="4" fill="#48535b"/><path fill="#c9bba7" d="m442 309 4 18 5-18z"/><path fill="#d3c8b7" d="M444 108h2v29h-2z"/></g>
+        </symbol>
+        <symbol id="art-bottle" viewBox="0 0 600 400">
+          <path fill="#ebe0df" d="M0 0h600v400H0z"/><path fill="#e4d3d1" d="M0 285h600v115H0z"/><ellipse cx="316" cy="327" rx="93" ry="17" fill="#b29b98" opacity=".2"/>
+          <rect x="251" y="111" width="116" height="216" rx="35" fill="#b67e79"/><path d="M252 169v122c0 23 11 35 36 35h24V112h-18c-28 0-42 22-42 57" fill="#c18d88"/><rect x="268" y="72" width="82" height="48" rx="12" fill="#686569"/><path fill="#777477" d="M280 74h11v42h-11z"/><rect x="288" y="183" width="44" height="58" rx="3" fill="#dfbbb2"/><path fill="#af7874" d="M299 202h22v2h-22zM303 212h14v2h-14z"/>
+        </symbol>
+        <symbol id="art-plant" viewBox="0 0 600 400">
+          <path fill="#e1e5dc" d="M0 0h600v400H0z"/><path fill="#d8dfd1" d="M0 295h600v105H0z"/><ellipse cx="307" cy="337" rx="99" ry="13" fill="#a8b39c" opacity=".3"/>
+          <path fill="none" stroke="#778667" stroke-width="6" d="M302 258V99m0 119-54-55m54 30 54-50"/><ellipse cx="262" cy="148" rx="25" ry="62" fill="#8f9f78" transform="rotate(-43 262 148)"/><ellipse cx="343" cy="126" rx="23" ry="59" fill="#718661" transform="rotate(37 343 126)"/><ellipse cx="304" cy="82" rx="22" ry="56" fill="#a0ad8b" transform="rotate(-9 304 82)"/><ellipse cx="254" cy="211" rx="19" ry="45" fill="#7d916a" transform="rotate(-56 254 211)"/><ellipse cx="345" cy="198" rx="21" ry="51" fill="#9aab84" transform="rotate(48 345 198)"/>
+          <path fill="#d5b59d" d="M243 247h126l-14 88h-98z"/><path fill="#ddc3ad" d="M246 247h54v88h-43z"/><rect x="238" y="241" width="135" height="15" rx="4" fill="#e3c7b0"/>
+        </symbol>
+        <symbol id="art-lamp" viewBox="0 0 600 400">
+          <path fill="#e6e3dd" d="M0 0h600v400H0z"/><path fill="#d9d7ce" d="M0 300h600v100H0z"/><ellipse cx="304" cy="336" rx="115" ry="17" fill="#9a9e91" opacity=".18"/>
+          <path fill="none" stroke="#65746b" stroke-width="12" stroke-linecap="round" d="M289 323V187l83-84"/><ellipse cx="290" cy="325" rx="81" ry="12" fill="#75857a"/><path fill="#7e8f80" d="m327 91 67 67 40-101z"/><path fill="#a5b29c" d="m327 91 67 67 7-24-51-51z"/><circle cx="289" cy="189" r="10" fill="#a2aea0"/>
+        </symbol>
+        <symbol id="art-headphones" viewBox="0 0 600 400">
+          <path fill="#e1e1e9" d="M0 0h600v400H0z"/><path fill="#d5d5e2" d="M0 298h600v102H0z"/><ellipse cx="306" cy="327" rx="132" ry="21" fill="#9293ac" opacity=".16"/>
+          <path d="M205 230v-57a96 96 0 0 1 192 0v57" fill="none" stroke="#7d7c91" stroke-width="27"/><path d="M205 202v-29a96 96 0 0 1 192 0v29" fill="none" stroke="#aaa6b5" stroke-width="14"/><rect x="177" y="206" width="64" height="113" rx="30" fill="#666478" transform="rotate(-10 210 263)"/><rect x="364" y="206" width="64" height="113" rx="30" fill="#666478" transform="rotate(10 396 263)"/><rect x="192" y="213" width="23" height="95" rx="12" fill="#8a879c" transform="rotate(-10 210 263)"/><rect x="391" y="213" width="23" height="95" rx="12" fill="#8a879c" transform="rotate(10 396 263)"/>
+        </symbol>
+      </defs>
+    </svg>
+    <a class="skip-link" href="#main">Skip to workspace</a>
+    <div class="app">
+      <aside class="sidebar" aria-label="Workspace navigation">
+        <div class="brand"><span class="brand-mark"><svg aria-hidden="true"><use href="#i-folio"></use></svg></span><span class="brand-name">folio<span style="color:var(--purple)">.</span></span></div>
+        <p class="brand-caption">Your content, in flow.</p>
+        <p class="eyebrow nav-label">Your tools</p>
+        <nav class="tool-nav" aria-label="Tools">
+          <button class="nav-tool" data-tool="word" aria-current="page" aria-controls="panel-word" title="Word to HTML · Alt + Shift + 1"><svg aria-hidden="true"><use href="#i-file"></use></svg><span><strong>Word to HTML</strong><small>Draft in progress</small></span><kbd aria-hidden="true">1</kbd></button>
+          <button class="nav-tool" data-tool="extractor" aria-controls="panel-extractor" title="Image Extractor · Alt + Shift + 2"><svg aria-hidden="true"><use href="#i-images"></use></svg><span><strong>Image Extractor</strong><small>6 images · 2 groups</small></span><kbd aria-hidden="true">2</kbd></button>
+          <button class="nav-tool" data-tool="resizer" aria-controls="panel-resizer" title="Image Resizer · Alt + Shift + 3"><svg aria-hidden="true"><use href="#i-resize"></use></svg><span><strong>Image Resizer</strong><small id="nav-queue-count">2 images in queue</small></span><kbd aria-hidden="true">3</kbd></button>
+        </nav>
+      </aside>
+      <div class="content">
+        <header class="topbar">
+          <div class="breadcrumbs"><svg aria-hidden="true"><use href="#i-grid"></use></svg><span>My workspace</span><svg aria-hidden="true"><use href="#i-chevron"></use></svg><span id="breadcrumb-tool">Word to HTML</span></div>
+        </header>
+        <main id="main" tabindex="-1">
+          <section id="panel-word" data-panel="word" aria-labelledby="word-heading">
+            <h1 id="word-heading" class="sr-only" tabindex="-1">Word to HTML</h1>
+            <div class="modebar">
+              <div class="mode-group"><span>Output for</span><div class="segmented" role="group" aria-label="Output format"><label><input type="radio" id="mode-regular" name="output-mode" value="regular" data-persist><span><svg aria-hidden="true"><use href="#i-file"></use></svg>Regular</span></label><label><input type="radio" id="mode-blogs" name="output-mode" value="blogs" data-persist checked><span><svg aria-hidden="true"><use href="#i-blog"></use></svg>Blogs</span></label><label><input type="radio" id="mode-shoppables" name="output-mode" value="shoppables" data-persist><span><svg aria-hidden="true"><use href="#i-bag"></use></svg>Shoppables</span></label></div></div>
+              <div class="mode-actions"><label class="switch"><input id="heading-labels" type="checkbox" role="switch" data-persist checked>Heading labels</label><button class="button small-button" id="settings-button"><svg aria-hidden="true"><use href="#i-settings"></use></svg>Conversion settings</button></div>
+            </div>
+            <div class="editor-grid">
+              <section class="panel editor-panel" aria-labelledby="document-label">
+                <div class="panel-header"><div class="panel-title"><svg aria-hidden="true"><use href="#i-file"></use></svg><h2 id="document-label">Your document</h2></div><span class="pill">Editable demo</span></div>
+                <div class="document-body"><p class="document-kicker">The everyday edit / 001</p><label for="document-title" class="sr-only">Document title</label><input class="document-title" id="document-title" data-persist maxlength="150" value="A calmer way to work"><label for="word-draft" class="sr-only">Document content</label><textarea class="document-input" id="word-draft" data-persist maxlength="50000" spellcheck="false">Good work starts with a little breathing room. A clear desk, a few thoughtful essentials, and space to focus on what matters.
+
+Make room for what matters
+
+You don’t need more tools open. You need the right ones, working together. Keep your everyday workflow simple:
+
+  01.  Start with your document.
+  02.  Gather the images that tell your story.
+  03.  Give every image the right dimensions.
+
+Less switching. More making.
+
+One workspace, from the first draft to the final asset.</textarea></div>
+                <div class="panel-footer"><span id="word-count">79 words</span><span><svg aria-hidden="true"><use href="#i-lock"></use></svg>Your draft stays here when you switch tools</span></div>
+              </section>
+              <section class="panel editor-panel" aria-labelledby="output-label">
+                <div class="panel-header"><div class="panel-title"><h2 id="output-label">HTML output</h2><span class="pill pill-purple">Sample</span></div><div class="segmented" role="group" aria-label="Output view"><button id="view-code" data-view="code" aria-pressed="true"><svg aria-hidden="true"><use href="#i-code"></use></svg>Code</button><button id="view-preview" data-view="preview" aria-pressed="false"><svg aria-hidden="true"><use href="#i-eye"></use></svg>Preview</button></div></div>
+                <div class="output-body" tabindex="0" role="region" aria-label="Sample output content">
+                  <pre class="code-lines" id="sample-code" aria-label="Illustrative HTML output"><code><span class="code-line code-comment">&lt;!-- Clean markup. Ready for your next step. --&gt;</span><span class="code-line"><span class="tag">&lt;h1&gt;</span>A calmer way to work<span class="tag">&lt;/h1&gt;</span></span><span class="code-line"> </span><span class="code-line"><span class="tag">&lt;p&gt;</span>Good work starts with a little breathing</span><span class="code-line">room. A clear desk, a few thoughtful essentials,</span><span class="code-line">and space to focus on what matters.<span class="tag">&lt;/p&gt;</span></span><span class="code-line"> </span><span class="code-line"><span class="tag">&lt;h2&gt;</span>Make room for what matters<span class="tag">&lt;/h2&gt;</span></span><span class="code-line"><span class="tag">&lt;p&gt;</span>You don’t need more tools open. You need</span><span class="code-line">the right ones, working together.<span class="tag">&lt;/p&gt;</span></span><span class="code-line"> </span><span class="code-line"><span class="tag">&lt;ol&gt;</span></span><span class="code-line">  <span class="tag">&lt;li&gt;</span>Start with your document.<span class="tag">&lt;/li&gt;</span></span><span class="code-line">  <span class="tag">&lt;li&gt;</span>Gather the images that tell your story.<span class="tag">&lt;/li&gt;</span></span><span class="code-line">  <span class="tag">&lt;li&gt;</span>Give every image the right dimensions.<span class="tag">&lt;/li&gt;</span></span><span class="code-line"><span class="tag">&lt;/ol&gt;</span></span><span class="code-line"> </span><span class="code-line"><span class="tag">&lt;h2&gt;</span>Less switching. More making.<span class="tag">&lt;/h2&gt;</span></span><span class="code-line"><span class="tag">&lt;p&gt;</span>One workspace, from the first draft to</span><span class="code-line">the final asset.<span class="tag">&lt;/p&gt;</span></span></code></pre>
+                  <div class="output-preview" id="sample-preview" hidden><h2 data-heading="H1">A calmer way to work</h2><p>Good work starts with a little breathing room. A clear desk, a few thoughtful essentials, and space to focus on what matters.</p><h3 data-heading="H2">Make room for what matters</h3><p>You don’t need more tools open. You need the right ones, working together.</p><ol><li>Start with your document.</li><li>Gather the images that tell your story.</li><li>Give every image the right dimensions.</li></ol><h3 data-heading="H2">Less switching. More making.</h3><p>One workspace, from the first draft to the final asset.</p></div>
+                </div>
+                <div class="panel-footer"><span>Illustrative output · not a live conversion</span><button class="button primary small-button" id="copy-sample"><svg aria-hidden="true"><use href="#i-copy"></use></svg>Copy sample HTML</button></div>
+              </section>
+            </div>
+            <div class="validation-bar"><span><svg aria-hidden="true"><use href="#i-check"></use></svg>A place for validation, without interrupting your flow.</span><span>Live checks will use your existing converter.</span></div>
+          </section>
+
+          <section id="panel-extractor" data-panel="extractor" aria-labelledby="extractor-heading" hidden>
+            <h1 id="extractor-heading" class="sr-only" tabindex="-1">Image Extractor</h1>
+            <div class="extractor-layout">
+              <section class="panel" aria-labelledby="source-heading"><div class="panel-header"><div class="panel-title"><h2 id="source-heading">Source content</h2></div><span class="pill">Sample</span></div><div class="source-body"><div class="dropzone"><svg aria-hidden="true"><use href="#i-upload"></use></svg><strong>A document full of possibilities</strong><p>Paste from Word or Google Docs, or import a Google Docs ZIP.</p><button class="button small-button" id="demo-import">Preview import</button></div><div><label class="field-label" for="extractor-source">Your source</label><textarea class="source-input" id="extractor-source" data-persist maxlength="30000" spellcheck="false">Workspace essentials
+
+A few thoughtful pieces for a calmer desk.
+
+The essentials: notebook, bottle, plant.
+The workspace: desk, lamp, headphones.</textarea><p class="field-note">Editable demo. Real extraction is not connected in this concept.</p></div></div></section>
+              <div>
+                <div class="results-heading"><h2>Extracted images<span class="pill">6</span></h2><span>Original order · 2 groups</span></div>
+                <section class="panel image-group" aria-labelledby="group-one"><div class="group-heading"><h3 id="group-one">01 — The essentials<span>3 images · horizontal</span></h3><button class="button small-button" data-demo-action="combine">Preview combine</button></div><div class="image-grid">
+                  <label class="image-card"><input type="checkbox" id="select-notebook" data-persist data-asset="notebook" aria-label="Select notebook.jpg" checked><svg class="image-art" aria-hidden="true" viewBox="0 0 600 400"><use href="#art-notebook"></use></svg><span class="image-caption"><strong>notebook.jpg</strong><small>1600 × 1200 · 248 KB</small></span></label>
+                  <label class="image-card"><input type="checkbox" id="select-bottle" data-persist data-asset="bottle" aria-label="Select bottle.jpg"><svg class="image-art" aria-hidden="true" viewBox="0 0 600 400"><use href="#art-bottle"></use></svg><span class="image-caption"><strong>bottle.jpg</strong><small>1600 × 1200 · 186 KB</small></span></label>
+                  <label class="image-card"><input type="checkbox" id="select-plant" data-persist data-asset="plant" aria-label="Select plant.jpg"><svg class="image-art" aria-hidden="true" viewBox="0 0 600 400"><use href="#art-plant"></use></svg><span class="image-caption"><strong>plant.jpg</strong><small>1600 × 1200 · 224 KB</small></span></label>
+                </div></section>
+                <section class="panel image-group" aria-labelledby="group-two"><div class="group-heading"><h3 id="group-two">02 — A little more focus<span>3 images · horizontal</span></h3><button class="button small-button" data-demo-action="combine">Preview combine</button></div><div class="image-grid">
+                  <label class="image-card"><input type="checkbox" id="select-desk" data-persist data-asset="desk" aria-label="Select workspace.jpg" checked><svg class="image-art" aria-hidden="true" viewBox="0 0 600 400"><use href="#art-desk"></use></svg><span class="image-caption"><strong>workspace.jpg</strong><small>2400 × 1600 · 512 KB</small></span></label>
+                  <label class="image-card"><input type="checkbox" id="select-lamp" data-persist data-asset="lamp" aria-label="Select lamp.jpg"><svg class="image-art" aria-hidden="true" viewBox="0 0 600 400"><use href="#art-lamp"></use></svg><span class="image-caption"><strong>lamp.jpg</strong><small>1600 × 1200 · 192 KB</small></span></label>
+                  <label class="image-card"><input type="checkbox" id="select-headphones" data-persist data-asset="headphones" aria-label="Select headphones.jpg"><svg class="image-art" aria-hidden="true" viewBox="0 0 600 400"><use href="#art-headphones"></use></svg><span class="image-caption"><strong>headphones.jpg</strong><small>1600 × 1200 · 218 KB</small></span></label>
+                </div></section>
+                <div class="selection-bar"><span id="selection-count">2 images selected</span><div class="selection-actions"><button class="button small-button" id="download-originals"><svg aria-hidden="true"><use href="#i-download"></use></svg>Preview download</button><button class="button primary small-button" id="send-to-resizer">Send to Resizer<svg aria-hidden="true"><use href="#i-arrow"></use></svg></button></div></div>
+                <p class="field-note">Your existing grouping, split, merge, and combine features would be retained.</p>
+              </div>
+            </div>
+          </section>
+
+          <section id="panel-resizer" data-panel="resizer" aria-labelledby="resizer-heading" hidden>
+            <h1 id="resizer-heading" class="sr-only" tabindex="-1">Image Resizer</h1>
+            <div class="resizer-layout">
+              <div><section class="panel" aria-label="Resize preview"><div class="panel-header preview-header"><label for="resize-image"><svg aria-hidden="true"><use href="#i-images"></use></svg><select id="resize-image" data-persist aria-label="Preview image"><option value="desk">workspace.jpg</option><option value="notebook">notebook.jpg</option></select></label><label class="check-label" style="margin:0"><input id="show-grid" type="checkbox" data-persist checked>Crop grid</label></div><div class="preview-stage"><div class="resize-frame" id="resize-frame"><svg id="resize-art" role="img" aria-label="Sample workspace image, resize preview" viewBox="0 0 600 400" preserveAspectRatio="xMidYMid slice"><use id="resize-art-use" href="#art-desk"></use></svg><span class="crop-grid" id="crop-grid"></span><span class="frame-corner"></span><span class="frame-corner"></span><span class="frame-corner"></span><span class="frame-corner"></span><span class="dimension-label" id="dimension-label">1200 × 800 px</span></div></div><div class="preview-toolbar"><span>Sample artwork · visual crop only</span><span id="preview-fit">Fill · centered</span></div></section><h2 class="queue-heading">Your images<span class="pill" id="queue-count">2</span></h2><div class="queue" id="resize-queue" aria-label="Resize queue"></div><p class="field-note">Switch tools whenever you need. This queue will be waiting.</p></div>
+              <section class="panel resize-settings" aria-label="Resize settings">
+                <div><h2>Size &amp; framing</h2><label class="field-label" for="resize-preset">Resize for</label><select id="resize-preset" data-persist><option value="custom">Custom dimensions</option><option value="blog">Blog hero · 1200 × 800</option><option value="square">Square · 1080 × 1080</option><option value="social">Social landscape · 1200 × 630</option></select><div class="dimensions"><div><label for="resize-width">Width (px)</label><input id="resize-width" data-persist type="number" min="1" max="10000" step="1" value="1200" required></div><div><label for="resize-height">Height (px)</label><input id="resize-height" data-persist type="number" min="1" max="10000" step="1" value="800" required></div></div><label class="check-label"><input id="resize-lock" type="checkbox" data-persist>Lock aspect ratio</label><label class="field-label" for="resize-fit">Fit mode</label><select id="resize-fit" data-persist><option value="fill">Fill — crop to size</option><option value="fit">Fit — keep the whole image</option><option value="exact">Stretch — exact dimensions</option></select><p class="field-note" id="dimension-error" role="status" hidden>Use whole-number dimensions from 1 to 10,000 px.</p></div>
+                <hr class="settings-divider">
+                <div class="export-section"><h2>Export settings</h2><label class="field-label" for="resize-format">File format</label><select id="resize-format" data-persist><option value="webp">WebP</option><option value="jpeg">JPG</option><option value="png">PNG</option><option value="original">Keep original</option></select><label class="field-label range-label" for="resize-quality"><span>Quality ceiling</span><span id="quality-value">85%</span></label><input id="resize-quality" data-persist type="range" min="10" max="100" step="5" value="85"><label class="field-label" for="resize-limit">Maximum file size (KB)</label><input id="resize-limit" data-persist type="number" min="1" max="20480" step="1" placeholder="Optional, e.g. 200" aria-describedby="limit-error"><p class="field-note" id="limit-error" role="status" hidden>Use a whole number from 1 to 20,480 KB, or leave this empty.</p><p class="field-note">Visual controls only. No files are processed in this mockup.</p></div>
+                <div class="export-summary"><p><svg aria-hidden="true"><use href="#i-info"></use></svg>Your originals always stay untouched.</p><button class="button primary" id="preview-export"><svg aria-hidden="true"><use href="#i-download"></use></svg>Preview export</button></div>
+              </section>
+            </div>
+          </section>
+          <footer class="workspace-footer"><span><svg aria-hidden="true"><use href="#i-info"></use></svg>Design concept · demo data · existing tools unchanged</span><span>One tab. Three tools. No lost momentum.</span></footer>
+        </main>
+      </div>
+    </div>
+    <template id="queue-template"><button class="queue-item"><svg viewBox="0 0 600 400" aria-hidden="true"><use></use></svg><span></span></button></template>
+    <p class="toast" id="toast" role="status" hidden></p>
+    <dialog id="settings-dialog" aria-labelledby="settings-title"><div class="dialog-heading"><h2 id="settings-title">Conversion settings</h2><button class="icon-button" data-close-dialog aria-label="Close conversion settings"><svg aria-hidden="true"><use href="#i-close"></use></svg></button></div><p class="dialog-copy">Same familiar controls. A little more breathing room. These demo preferences are remembered separately from your document.</p><div class="setting-row"><label for="clean-styles"><span>Clean Word formatting</span><small>Remove inline styles and document clutter.</small></label><label class="switch"><input id="clean-styles" aria-label="Clean Word formatting" type="checkbox" role="switch" data-persist checked></label></div><div class="setting-row"><label for="preserve-links"><span>Preserve links</span><small>Keep the destinations in your content.</small></label><label class="switch"><input id="preserve-links" aria-label="Preserve links" type="checkbox" role="switch" data-persist checked></label></div><div class="setting-row"><label for="image-library"><span>Use image library</span><small>Your saved image references, ready when you need them.</small></label><label class="switch"><input id="image-library" aria-label="Use image library" type="checkbox" role="switch" data-persist checked></label></div><p class="field-note">Illustrative subset. The final app would retain all existing converter settings, validation, image-library, and Custom CSS features.</p><div class="dialog-bottom"><button class="button primary" data-close-dialog>Done</button></div></dialog>
+    <dialog id="action-dialog" aria-labelledby="action-title"><div class="dialog-heading"><h2 id="action-title">Workflow preview</h2><button class="icon-button" data-close-dialog aria-label="Close workflow preview"><svg aria-hidden="true"><use href="#i-close"></use></svg></button></div><div class="dialog-copy" id="action-copy"></div><textarea class="manual-copy" id="manual-copy" aria-label="Sample HTML for manual copying" readonly hidden></textarea><div class="dialog-bottom"><button class="button primary" data-close-dialog>Got it</button></div></dialog>
+    <script>
+      (() => {
+        const byId = id => document.getElementById(id);
+        const storageKey = "folio:workspace-mockup:v1";
+        const tools = { word: "Word to HTML", extractor: "Image Extractor", resizer: "Image Resizer" };
+        const assets = { desk: "workspace.jpg", notebook: "notebook.jpg", bottle: "bottle.jpg", plant: "plant.jpg", lamp: "lamp.jpg", headphones: "headphones.jpg" };
+        const persisted = [...document.querySelectorAll("[data-persist]")];
+        let activeTool = "word";
+        let outputView = "code";
+        let queue = ["desk", "notebook"];
+        let toastTimeout;
+        let lastRatio = 1.5;
+        let restoreIssue = false;
+        let storageAvailable = true;
+
+        function notify(message) {
+          clearTimeout(toastTimeout);
+          byId("toast").textContent = message;
+          byId("toast").hidden = false;
+          toastTimeout = setTimeout(() => { byId("toast").hidden = true; }, 4000);
+        }
+
+        function persist() {
+          const fields = Object.fromEntries(persisted.map(el => [el.id, el.type === "checkbox" || el.type === "radio" ? el.checked : el.value]));
+          try {
+            localStorage.setItem(storageKey, JSON.stringify({ tool: activeTool, view: outputView, queue, fields }));
+            storageAvailable = true;
+          } catch {
+            if (storageAvailable) notify("Browser storage is unavailable. Your progress is kept only until you reload.");
+            storageAvailable = false;
+          }
+        }
+
+        function renderQueue() {
+          byId("resize-queue").replaceChildren();
+          const selected = byId("resize-image").value;
+          byId("resize-image").replaceChildren(...queue.map(id => new Option(assets[id], id)));
+          byId("resize-image").value = queue.includes(selected) ? selected : queue[0];
+          queue.forEach(id => {
+            const item = byId("queue-template").content.firstElementChild.cloneNode(true);
+            item.dataset.queueAsset = id;
+            item.setAttribute("aria-label", `Preview ${assets[id]}`);
+            item.querySelector("use").setAttribute("href", `#art-${id}`);
+            item.querySelector("span").textContent = assets[id];
+            item.addEventListener("click", () => {
+              byId("resize-image").value = id;
+              updateResizer();
+              persist();
+            });
+            byId("resize-queue").append(item);
+          });
+          byId("queue-count").textContent = queue.length;
+          byId("nav-queue-count").textContent = `${queue.length} image${queue.length === 1 ? "" : "s"} in queue`;
+        }
+
+        function restore() {
+          try {
+            const stored = localStorage.getItem(storageKey);
+            if (!stored) return;
+            const saved = JSON.parse(stored);
+            if (!saved || typeof saved !== "object" || !saved.fields || typeof saved.fields !== "object") throw new Error("Invalid demo state");
+            if (Object.hasOwn(tools, saved.tool)) activeTool = saved.tool;
+            if (["code", "preview"].includes(saved.view)) outputView = saved.view;
+            if (Array.isArray(saved.queue)) {
+              const valid = [...new Set(saved.queue.filter(id => typeof id === "string" && Object.hasOwn(assets, id)))];
+              if (valid.length) queue = valid;
+            }
+            renderQueue();
+            persisted.forEach(el => {
+              const value = saved.fields[el.id];
+              if (el.type === "checkbox" || el.type === "radio") {
+                if (typeof value === "boolean") el.checked = value;
+              } else if (typeof value === "string" && value.length <= (el.maxLength > 0 ? el.maxLength : 50000)) {
+                if (el.tagName === "SELECT" && ![...el.options].some(option => option.value === value)) return;
+                const before = el.value;
+                el.value = value;
+                if (!el.checkValidity()) el.value = before;
+              }
+            });
+            if (!document.querySelector('input[name="output-mode"]:checked')) byId("mode-blogs").checked = true;
+          } catch {
+            restoreIssue = true;
+          }
+        }
+
+        function switchTool(tool, moveFocus = false) {
+          if (!Object.hasOwn(tools, tool)) return;
+          activeTool = tool;
+          document.querySelectorAll("[data-panel]").forEach(panel => { panel.hidden = panel.dataset.panel !== tool; });
+          document.querySelectorAll("[data-tool]").forEach(button => {
+            if (button.dataset.tool === tool) button.setAttribute("aria-current", "page");
+            else button.removeAttribute("aria-current");
+          });
+          byId("breadcrumb-tool").textContent = tools[tool];
+          document.title = `${tools[tool]} — Folio`;
+          if (moveFocus) byId(`${tool}-heading`).focus({ preventScroll: true });
+          persist();
+        }
+
+        function setOutputView(view) {
+          outputView = view;
+          byId("sample-code").hidden = view !== "code";
+          byId("sample-preview").hidden = view !== "preview";
+          document.querySelectorAll("[data-view]").forEach(button => { button.setAttribute("aria-pressed", String(button.dataset.view === view)); });
+        }
+
+        function updateDocument() {
+          const text = `${byId("document-title").value} ${byId("word-draft").value}`.trim();
+          byId("word-count").textContent = `${text ? text.split(/\s+/u).length : 0} words`;
+          document.body.classList.toggle("show-heading-labels", byId("heading-labels").checked);
+        }
+
+        function selectedAssets() {
+          return [...document.querySelectorAll("[data-asset]:checked")].map(el => el.dataset.asset);
+        }
+
+        function updateSelection() {
+          const count = selectedAssets().length;
+          byId("selection-count").textContent = `${count} image${count === 1 ? "" : "s"} selected`;
+          byId("send-to-resizer").disabled = !count;
+          byId("download-originals").disabled = !count;
+        }
+
+        function updateResizer() {
+          const width = byId("resize-width");
+          const height = byId("resize-height");
+          const valid = width.checkValidity() && height.checkValidity();
+          byId("dimension-error").hidden = valid;
+          byId("limit-error").hidden = byId("resize-limit").checkValidity();
+          byId("preview-export").disabled = !valid || !byId("resize-limit").checkValidity();
+          if (valid) {
+            byId("resize-frame").style.aspectRatio = `${width.value} / ${height.value}`;
+            byId("resize-frame").style.width = `min(100%, ${Math.min(550, 420 * Number(width.value) / Number(height.value))}px)`;
+            byId("resize-frame").style.maxHeight = "420px";
+            byId("dimension-label").textContent = `${width.value} × ${height.value} px`;
+            lastRatio = Number(width.value) / Number(height.value);
+          }
+          const image = byId("resize-image").value;
+          byId("resize-art-use").setAttribute("href", `#art-${image}`);
+          byId("resize-art").setAttribute("aria-label", `Sample ${assets[image]}, resize preview`);
+          byId("crop-grid").hidden = !byId("show-grid").checked;
+          const fit = byId("resize-fit").value;
+          byId("resize-art").setAttribute("preserveAspectRatio", fit === "fit" ? "xMidYMid meet" : fit === "exact" ? "none" : "xMidYMid slice");
+          byId("preview-fit").textContent = fit === "fit" ? "Fit · full image" : fit === "exact" ? "Stretch · exact size" : "Fill · centered";
+          const png = byId("resize-format").value === "png";
+          byId("resize-quality").disabled = png;
+          byId("quality-value").textContent = png ? "Lossless" : `${byId("resize-quality").value}%`;
+          document.querySelectorAll("[data-queue-asset]").forEach(button => { button.setAttribute("aria-pressed", String(button.dataset.queueAsset === image)); });
+        }
+
+        function action(title, paragraphs) {
+          byId("action-title").textContent = title;
+          byId("action-copy").replaceChildren(...paragraphs.map(text => {
+            const p = document.createElement("p");
+            p.textContent = text;
+            return p;
+          }));
+          byId("manual-copy").hidden = true;
+          byId("action-dialog").showModal();
+        }
+
+        document.querySelectorAll("[data-tool]").forEach(button => button.addEventListener("click", () => switchTool(button.dataset.tool, true)));
+        document.querySelectorAll("[data-view]").forEach(button => button.addEventListener("click", () => { setOutputView(button.dataset.view); persist(); }));
+        document.querySelectorAll("[data-close-dialog]").forEach(button => button.addEventListener("click", () => button.closest("dialog").close()));
+        byId("settings-button").addEventListener("click", () => byId("settings-dialog").showModal());
+        byId("demo-import").addEventListener("click", () => action("A familiar way to bring content in.", ["In the finished app, paste rich content from Word or Google Docs, or load a Google Docs ZIP. Your source and extracted groups would stay available when you switch tools.", "This design uses the six sample images shown here. No real document is imported or processed."]));
+        document.querySelectorAll("[data-demo-action]").forEach(button => button.addEventListener("click", () => action("Keep your image groups together.", ["The existing Image Combiner would open here, with the group’s images ready to arrange. Split, merge, drag-to-regroup, and original downloads would remain available.", "This is a layout preview; no images have been combined."])));
+        byId("download-originals").addEventListener("click", () => action("Original-image download preview", [`${selectedAssets().length} selected sample images would be downloaded at their original quality.`, "No download is created by this mockup. The finished app would reuse the existing download workflow."]));
+        byId("preview-export").addEventListener("click", () => action("Your export, at a glance.", [`${queue.length} sample image${queue.length === 1 ? "" : "s"} · ${byId("resize-width").value} × ${byId("resize-height").value} px · ${byId("resize-format").selectedOptions[0].textContent}.`, "In the finished app, resize, crop, quality limits, saved client presets, percentage sizing, batch ZIP downloads, and settings links would use the existing resizer. This preview does not process or export any files."]));
+        byId("send-to-resizer").addEventListener("click", () => {
+          const incoming = selectedAssets();
+          if (!incoming.length) return;
+          const added = incoming.filter(id => !queue.includes(id)).length;
+          queue = [...new Set([...queue, ...incoming])];
+          renderQueue();
+          byId("resize-image").value = incoming[0];
+          updateResizer();
+          switchTool("resizer", true);
+          notify(added ? `${added} sample image${added === 1 ? "" : "s"} added. Your existing resize queue and settings are preserved.` : "These sample images are already in your queue. Your settings are preserved.");
+        });
+        byId("copy-sample").addEventListener("click", async () => {
+          const html = [...byId("sample-code").querySelectorAll(".code-line")].map(line => line.textContent.trimEnd()).join("\n");
+          try {
+            await navigator.clipboard.writeText(html);
+            notify("Sample HTML copied. This is illustrative output, not a conversion of your draft.");
+          } catch {
+            action("Copy sample HTML", ["Clipboard access is unavailable. Select the sample below and copy it with Ctrl+C or Command+C."]);
+            byId("manual-copy").value = html;
+            byId("manual-copy").hidden = false;
+            byId("manual-copy").focus();
+            byId("manual-copy").select();
+          }
+        });
+        document.addEventListener("keydown", event => {
+          if (!event.altKey || !event.shiftKey || event.ctrlKey || event.metaKey || document.querySelector("dialog[open]")) return;
+          const tool = { Digit1: "word", Digit2: "extractor", Digit3: "resizer" }[event.code];
+          if (tool) { event.preventDefault(); switchTool(tool, true); }
+        });
+        persisted.forEach(el => {
+          el.addEventListener(el.tagName === "SELECT" || ["checkbox", "radio"].includes(el.type) ? "change" : "input", () => {
+            if (el.name === "output-mode") byId("heading-labels").checked = el.value !== "regular";
+            if (el.id === "resize-preset") {
+              const preset = { blog: [1200, 800], square: [1080, 1080], social: [1200, 630] }[el.value];
+              if (preset) {
+                byId("resize-width").value = preset[0];
+                byId("resize-height").value = preset[1];
+                byId("resize-lock").checked = false;
+              }
+            }
+            if (el.id === "resize-width" || el.id === "resize-height") {
+              byId("resize-preset").value = "custom";
+              if (byId("resize-lock").checked && el.checkValidity()) {
+                const other = byId(el.id === "resize-width" ? "resize-height" : "resize-width");
+                other.value = Math.max(1, Math.min(10000, Math.round(el.id === "resize-width" ? Number(el.value) / lastRatio : Number(el.value) * lastRatio)));
+              }
+            }
+            updateDocument();
+            updateSelection();
+            updateResizer();
+            persist();
+          });
+        });
+        restore();
+        renderQueue();
+        updateDocument();
+        updateSelection();
+        updateResizer();
+        setOutputView(outputView);
+        switchTool(activeTool);
+        if (restoreIssue && storageAvailable) notify("The saved demo could not be restored. Sample content has been loaded.");
+      })();
+    </script>
+  </body>
+</html>

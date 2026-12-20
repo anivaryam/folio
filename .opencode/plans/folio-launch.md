@@ -1,0 +1,92 @@
+# Folio launch
+
+## Authorized outcome
+Standalone working version of the approved compact Folio mockup, deployed to a
+new public GitHub Pages project. Original site unchanged.
+
+## Source and extraction
+- Source checkout: `/home/anivaryam/.local/share/opencode/worktree/1bd375/folio-workspace-mockup`
+- Source HEAD: `f9d6e3b7e1dcf40c3d8216b7ac33a37b0c9fe7c8`
+- Approved design: `docs/design/approved-mockup.html`
+- Reuse the three React tool components, their processing/validation engines,
+  required shared UI/hooks, original MIT license, and relevant regression tests.
+- Do not duplicate conversion, extraction, resize, or filename algorithms.
+- Existing link-checker service remains an optional explicitly invoked feature.
+
+## Acceptance / gates
+1. All existing tool modes and controls remain functional.
+2. Compact lavender Folio shell; only the requested three tools.
+3. Tool switching preserves drafts, image queues, selections, settings, results,
+   editing/scroll state; inactive tools cannot intercept paste.
+4. Device-local text/settings and binary drafts restored after reload; storage
+   failures warn and fall back to the current session without claiming a save.
+5. Extracted images can be appended to Resizer without clearing its queue/settings.
+6. Lint, typecheck, extracted engine/component tests, focused new regression tests,
+   production build, and real desktop/mobile browser flows pass before publish.
+7. Pages serves the tested build at `/folio/`; verify live conversion, upload,
+   resize/download, switching, and reload against the deployed artifact.
+
+## Compatibility / rollback
+New repository and app-specific storage namespaces. No existing site data is
+migrated, removed, or overwritten. Keep source checkout and mockup intact.
+Pages rollback is redeployment of a prior verified commit; never force-push or
+delete browser drafts as part of deployment.
+
+## Deployment inventory
+- Repository: `https://github.com/anivaryam/folio` (created, public)
+- Intended site: `https://anivaryam.github.io/folio/`
+- Durable local checkout: `/home/anivaryam/projects/folio`
+- Branch: `main`
+- Deployment commit/run/live proof: pending.
+
+## Verification record
+- Extracted application builds; lint/typecheck pass. Real production-browser
+  conversion, PNG/WebP encoding, ZIP downloads/import, combine, append handoff,
+  on-device reload restoration and responsive accessibility pass.
+- Old Vitest 2 toolchain had advisories; migrated to patched Vitest 4.1.12.
+  Its constructor mocks now use real functions. `npm ci` reproduces a clean
+  install and the dependency audit reports zero vulnerabilities.
+- The full inherited suite exposed jsdom 28 accumulating selector listeners
+  while constructing inert documents: CPU inspection found the hot path in
+  `@asamuzakjp/dom-selector` registering handlers on the shared window.
+  Later UI tests exceeded their time budgets. jsdom 31 removed the slowdown but
+  changed synchronous iframe `document.write` behavior: a minimal reproduction
+  returned blank computed styles until parsing finished, breaking source-format
+  fixtures. jsdom 30.1.3 still retained parser-owned window listeners (confirmed
+  by a worker stack); jsdom 26 avoided those listeners but changed computed link
+  appearance and failed the existing source-format assertions. A second worker
+  sample found jsdom 28's computed-style hot path in role/name queries.
+  Use jsdom 30.1.3's computed-style performance fixes; eagerly initialize each
+  parsed document's selector so its listeners can be released after each test.
+  Keep those listeners during tests and leave application-listener ownership
+  intact. No production rules or original functional assertions are relaxed.
+- jsdom 30 computes native `<u>` shorthand as `underline` but longhand as `none`.
+  The inherited split-link fixture now declares the equivalent longhand, retaining
+  its exact text/link assertions. A production-browser regression uses the
+  original unstyled `<u>` tags across all three conversion modes.
+
+## Release gate — 2026-12-20
+- Clean `npm ci`, lint, typecheck, full dependency audit and production build pass.
+- Full unit suite: **22 files, 1,505 tests passed**. Receipt:
+  `01MAA08Z3MS8VZQP87NKEN3YQN`; 74.15 seconds wall-clock, not the cumulative
+  concurrent per-file timing. Stale asynchronous image capture cannot overwrite
+  a newer Word edit or Clear.
+- All **6 production-browser scenarios passed** with both proc-compose's owned
+  preview and Playwright's CI-style owned server. Both cleanup receipts pass:
+  `01MAA07ZN7T02ES1B7WE34DNWB`, `01MAA0C9AYA3HYRNCAVAW6HAWT`.
+- Reviewed synthetic desktop/mobile screenshots; no horizontal overflow or
+  WCAG A/AA axe violations in the checked workspaces.
+- Reused the original engines rather than replacement implementations.
+  Extractor engine is unchanged; Resizer engine is unchanged apart from its
+  preset-storage namespace. Word engine diffs are strict typing, unused-code
+  and lint cleanup, not processing changes.
+- Build retains a non-blocking large-chunk warning for inherited syntax support
+  and the main bundle. Bundle optimization is deferred; no correctness gate is
+  waived.
+- Public-content preflight: no documents, user-data screenshots, environment
+  files, credentials, build outputs, or dependency directories included.
+- Original source worktree retains its unpublished mockup; no source-site files
+  or Pages settings changed.
+- The initial-import `git diff --check` reports inherited trailing whitespace
+  and mixed Tailwind indentation. Retained donor formatting rather than broadly
+  reformatting validated engines; no formatter gate is configured. Lint passes.
