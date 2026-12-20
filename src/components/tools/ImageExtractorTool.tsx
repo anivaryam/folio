@@ -1,10 +1,11 @@
 ﻿import { useEffect, useRef, useState } from "react";
 import DOMPurify from "dompurify";
 import { useToast } from "@/hooks/use-toast";
-import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Checkbox } from "@/components/ui/checkbox";
-import { ArrowRight, Download, GitMerge, X } from "lucide-react";
+import { ArrowLeft, ArrowUpRight, Download, FolderOpen, GitMerge, Images, Layers2, Scissors, ShieldCheck, X } from "lucide-react";
+import { TooltipProvider } from "@/components/ui/tooltip";
+import { ToolAction } from "./ToolAction";
+import { ToolHelp } from "./ToolHelp";
 import { extractImages, downloadImage, type ExtractedImage } from "@/lib/image-extractor/extractor";
 import { groupImages, type ImageGroup } from "@/lib/image-extractor/grouping";
 import { ImageCombinerModal } from "./ImageCombinerModal";
@@ -65,10 +66,13 @@ export function ImageExtractorTool({ onSendToResizer }: { onSendToResizer?: (fil
   const { toast } = useToast();
   const [restored] = useState(restoreExtractorDraft);
   const inputAreaRef = useRef<HTMLDivElement>(null);
+  const importAreaRef = useRef<HTMLDivElement>(null);
+  const importToggleRef = useRef<HTMLButtonElement>(null);
   const [inputHtml, setInputHtml] = useState(restored.html);
   const [images, setImages] = useState<Record<string, ExtractedImage>>(restored.images);
   const [groups, setGroups] = useState<ImageGroup[]>(restored.groups);
   const [loading, setLoading] = useState(false);
+  const [zipOpen, setZipOpen] = useState(false);
   const [selectedIds, setSelectedIds] = useState<Set<string>>(() => new Set(restored.selected));
   const [combineOpenGroupId, setCombineOpenGroupId] = useState<string | null>(null);
   const draggedImageId = useRef<string | null>(null);
@@ -281,22 +285,38 @@ export function ImageExtractorTool({ onSendToResizer }: { onSendToResizer?: (fil
   const combineImages = combineGroup
     ? combineGroup.imageIds.map((id) => images[id]).filter((i): i is ExtractedImage => !!i)
     : [];
+  const selectedCount = Object.keys(images).filter(id => selectedIds.has(id)).length;
+  const selectedImages = Object.values(images).filter(image => selectedIds.has(image.id) && image.blob);
 
   return (
-    <div className="extractor-workspace space-y-4">
-      <div className="extractor-grid grid grid-cols-1 lg:grid-cols-2 gap-4">
+    <TooltipProvider delayDuration={250}>
+    <div className="image-tool extractor-workspace">
+      <div className="extractor-grid">
       {/* LEFT: paste area */}
-      <Card className="flex flex-col">
-        <CardHeader className="flex flex-row items-center justify-between pb-2">
-          <CardTitle className="text-sm uppercase tracking-wide text-muted-foreground">Input</CardTitle>
-          {inputHtml && (
-            <Button variant="ghost" size="sm" onClick={clearAll} title="Clear">
-              <X className="h-4 w-4" />
-            </Button>
-          )}
-        </CardHeader>
-        <CardContent className="flex-1 flex flex-col gap-4">
-          {ENABLE_ZIP_UPLOAD && <ImageExtractorZipDrop onHtmlLoaded={setInputHtml} />}
+      <section className="tool-panel extractor-source" aria-label="Image source">
+        <div className="tool-toolbar" role="group" aria-label="Image source toolbar">
+          <h2>{zipOpen ? "Import" : "Source"}</h2>
+          <div className="tool-toolbar-actions">
+            {ENABLE_ZIP_UPLOAD && <ToolAction ref={importToggleRef} title={zipOpen ? "Back to source" : "Import Google Docs ZIP"} aria-expanded={zipOpen} aria-controls="extractor-zip" onClick={() => setZipOpen(previous => !previous)}>
+              {zipOpen ? <ArrowLeft aria-hidden="true" /> : <FolderOpen aria-hidden="true" />}
+            </ToolAction>}
+            <ToolAction title="Clear" aria-label="Clear source" disabled={!inputHtml} onClick={clearAll}><X aria-hidden="true" /></ToolAction>
+          </div>
+        </div>
+        <div className="tool-panel-body">
+          {/* Keep the importer and editor mounted while showing one surface. */}
+          {ENABLE_ZIP_UPLOAD && <div ref={importAreaRef} id="extractor-zip" className="tool-import" hidden={!zipOpen} onChangeCapture={() => {
+            // Move focus before the importer disables its file input, not after
+            // asynchronous loading when the user may already be in another tool.
+            if (importAreaRef.current?.contains(document.activeElement)) importToggleRef.current?.focus();
+          }}>
+            <ImageExtractorZipDrop onHtmlLoaded={html => {
+              setInputHtml(html);
+              if (html) {
+                setZipOpen(false);
+              }
+            }} />
+          </div>}
           <div
             ref={inputAreaRef}
             contentEditable
@@ -304,30 +324,34 @@ export function ImageExtractorTool({ onSendToResizer }: { onSendToResizer?: (fil
             aria-label="Image source content"
             aria-multiline="true"
             data-lenis-prevent
-            data-placeholder="Paste content from Google Docs / Word here..."
-            className="flex-1 min-h-[300px] max-h-[60vh] p-4 text-sm bg-background text-foreground border border-border rounded-lg overflow-auto focus:outline-none focus:ring-2 focus:ring-primary/20 input-editable"
+            data-placeholder="Paste a document with images…"
+            hidden={zipOpen}
+            className="input-editable"
             style={{ whiteSpace: "pre-wrap", wordBreak: "break-word" }}
           />
-          {loading && (
-            <p className="mt-2 text-xs text-muted-foreground">Extracting images…</p>
-          )}
-        </CardContent>
-      </Card>
+        </div>
+        <div className="tool-footer">
+          <span role="status">{loading ? "Extracting…" : <><ShieldCheck aria-hidden="true" />On-device</>}</span>
+          <ToolHelp title="Image Extractor">
+            <p>Paste content from Word or Google Docs. Use the folder icon to import a Google Docs Web Page (.zip) export.</p>
+            <p>Select images to send them to Resizer. Drag images between groups, or use a group’s split, merge, and combine actions.</p>
+            <p>Downloads keep the original image bytes and filenames. Everything is processed and saved on this device.</p>
+          </ToolHelp>
+        </div>
+      </section>
 
       {/* RIGHT: extracted groups */}
-      <Card className="flex flex-col">
-        <CardHeader className="flex flex-row items-center justify-between pb-2">
-          <CardTitle className="text-sm uppercase tracking-wide text-muted-foreground">Extracted</CardTitle>
-          <span className="text-xs text-muted-foreground">
+      <section className="tool-panel" aria-label="Extracted images" aria-busy={loading}>
+        <div className="tool-toolbar">
+          <h2>Images</h2>
+          <span className="tool-meta">
             {Object.keys(images).length} image{Object.keys(images).length === 1 ? "" : "s"} ·{" "}
             {groups.length} group{groups.length === 1 ? "" : "s"}
           </span>
-        </CardHeader>
-        <CardContent className="extractor-results flex-1 flex flex-col gap-4 min-h-[300px] max-h-[60vh] overflow-auto" data-lenis-prevent tabIndex={0} role="region" aria-label="Extracted image groups">
+        </div>
+        <div className="extractor-results" data-lenis-prevent tabIndex={0} role="region" aria-label="Extracted image groups">
           {groups.length === 0 ? (
-            <p className="text-sm text-muted-foreground">
-              Paste content with images to see them grouped here.
-            </p>
+            <div className="tool-empty"><Images aria-hidden="true" /><p>No images yet</p></div>
           ) : (
             <div className="space-y-4">
               {groups.map((g, gIdx) => (
@@ -335,48 +359,41 @@ export function ImageExtractorTool({ onSendToResizer }: { onSendToResizer?: (fil
                   key={g.id}
                   onDragOver={onDragOver}
                   onDrop={(e) => onDropGroup(e, g.id)}
-                  className="rounded-lg border border-border p-3"
+                  className="extracted-group"
+                  role="group"
+                  aria-label={`${g.label}, ${g.layoutHint} layout`}
                 >
-                  <div className="flex items-center justify-between mb-2 gap-2">
-                    <span className="text-xs font-medium">
-                      {g.label} · <span className="text-muted-foreground">{g.layoutHint}</span>
-                    </span>
-                    <div className="flex items-center gap-2">
+                  <div className="extracted-group-heading">
+                    <span>{g.label}</span>
+                    <div className="tool-toolbar-actions">
                         {g.imageIds.length > 1 && (
-                          <Button
-                            variant="outline"
-                            size="sm"
+                          <ToolAction
+                            title="Image Combiner"
                             onClick={() => setCombineOpenGroupId(g.id)}
-                            className="h-7 px-2 text-xs"
                           >
-                            Image Combiner
-                          </Button>
+                            <Layers2 aria-hidden="true" />
+                          </ToolAction>
                         )}
                       {gIdx > 0 && (
-                        <Button
-                          variant="ghost"
-                          size="sm"
+                        <ToolAction
                           onClick={() => mergeInto(g.id, groups[gIdx - 1]!.id)}
                           title="Merge into previous group"
-                          className="h-6 px-2"
                         >
-                          <GitMerge className="h-3 w-3" />
-                        </Button>
+                          <GitMerge aria-hidden="true" />
+                        </ToolAction>
                       )}
                       {g.imageIds.some((id) => selectedIds.has(id)) && g.imageIds.length > 1 && (
-                        <Button
-                          variant="outline"
-                          size="sm"
+                        <ToolAction
+                          title="Split selected"
                           onClick={() => splitSelected(g.id)}
-                          className="h-6 px-2 text-xs"
                         >
-                          Split selected
-                        </Button>
+                          <Scissors aria-hidden="true" />
+                        </ToolAction>
                       )}
                     </div>
                   </div>
 
-                  <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
+                  <div className="extracted-image-grid">
                     {g.imageIds.map((id) => {
                       const img = images[id];
                       if (!img) return null;
@@ -392,7 +409,7 @@ export function ImageExtractorTool({ onSendToResizer }: { onSendToResizer?: (fil
                             <img
                               src={URL.createObjectURL(img.blob)}
                               alt={img.alt}
-                              className="w-full h-24 object-contain"
+                              className="extracted-image"
                               onLoad={(e) => URL.revokeObjectURL((e.target as HTMLImageElement).src)}
                             />
                           ) : (
@@ -403,17 +420,18 @@ export function ImageExtractorTool({ onSendToResizer }: { onSendToResizer?: (fil
                           <Checkbox
                             checked={isSelected}
                             onCheckedChange={() => toggleSelected(id)}
-                            className="absolute top-1 right-1 bg-background/80 backdrop-blur"
+                            className="image-select absolute top-2 right-2 bg-background/90 backdrop-blur"
                             aria-label={`Select ${img.filename}`}
                           />
-                          <button
+                          <ToolAction
                             onClick={() => downloadOriginal(img)}
-                            className="absolute bottom-1 right-1 bg-background/80 backdrop-blur p-1 rounded opacity-0 group-hover:opacity-100 transition-opacity"
+                            className="image-download"
                             title="Download original"
+                            aria-label={`Download original ${img.filename}`}
                           >
-                            <Download className="h-3.5 w-3.5" />
-                          </button>
-                          <span className="absolute bottom-1 left-1 text-[10px] bg-background/80 backdrop-blur px-1 py-0.5 rounded truncate max-w-[80%]" title={img.filename}>
+                            <Download aria-hidden="true" />
+                          </ToolAction>
+                          <span className="extracted-filename" title={img.filename}>
                             {img.filename}
                           </span>
                         </div>
@@ -424,8 +442,16 @@ export function ImageExtractorTool({ onSendToResizer }: { onSendToResizer?: (fil
               ))}
             </div>
           )}
-        </CardContent>
-      </Card>
+        </div>
+        <div className="tool-footer">
+          <span>{selectedCount} selected</span>
+          {onSendToResizer && <ToolAction title="Send to Resizer" disabled={!selectedImages.length} onClick={() => {
+            const files = selectedImages.map(image => new File([image.blob!], image.filename, { type: image.blob!.type }));
+            onSendToResizer(files);
+          }}><ArrowUpRight aria-hidden="true" /></ToolAction>}
+        </div>
+      </section>
+      </div>
 
       {/* Image Combiner modal — mounts when a group's "Image Combiner" button is clicked. */}
       <ImageCombinerModal
@@ -449,15 +475,7 @@ export function ImageExtractorTool({ onSendToResizer }: { onSendToResizer?: (fil
           max-width: 100%;
         }
       `}</style>
-      </div>
-      {onSendToResizer && Object.keys(images).length > 0 && <div className="image-transfer">
-        <span>{Object.keys(images).filter(id => selectedIds.has(id)).length} images selected</span>
-        <Button size="sm" disabled={!Object.values(images).some(image => selectedIds.has(image.id) && image.blob)} onClick={() => {
-          const files = Object.values(images).filter(image => selectedIds.has(image.id) && image.blob)
-            .map(image => new File([image.blob!], image.filename, { type: image.blob!.type }));
-          onSendToResizer(files);
-        }}>Send to Resizer<ArrowRight className="ml-2 h-4 w-4" aria-hidden="true" /></Button>
-      </div>}
     </div>
+    </TooltipProvider>
   );
 }

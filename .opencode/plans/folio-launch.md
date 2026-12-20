@@ -163,3 +163,124 @@ delete browser drafts as part of deployment.
   `01MAA6ZXFQMDRGAFQ2RMYAF1CM`; owned-browser cleanup verified.
 - This follow-up changes only test synchronization and this journal; runtime
   assets are unchanged. The existing gated workflow runs for the follow-up too.
+
+## Minimal image workspaces — 2026-12-21
+- Authorized: bring Image Extractor and Image Resizer in line with Word to HTML's
+  minimalist workspace. Use icons where recognizable, retain important input
+  labels and the Resize action, and preserve all existing work and exports.
+  Publication of this revision has not been authorized or performed.
+- Durable worktree: `/home/anivaryam/projects/folio`; unpublished branch:
+  `ui/minimal-image-workspaces`; base HEAD:
+  `16964c2831fe39ff70686af3bd21bae67e90393a`.
+- Extractor now has full-height Source and Images surfaces, compact group
+  actions, an inline selection/handoff footer, and an on-demand ZIP import
+  surface. The editor and importer remain mounted when hidden.
+- Resizer now has one 250px inspector beside the image canvas. Size and format
+  stay ready on desktop; crop/export options expand on demand. Mobile settings
+  collapse without losing values or preset drafts. Results use compact rows
+  rather than repeating large preview cards.
+- Guidance and limits remain available through named help dialogs. Icon actions
+  retain accessible names, tooltips, pressed/expanded states and keyboard access.
+  Reused/extracted Word's existing action pattern into `ToolAction`, keeping its
+  Word wrapper and styling. Rejected copying that implementation into each tool
+  or rewriting the existing processing/export engines. No new dependencies.
+- The populated-image axe check found an inherited unnamed toast-close button.
+  Added its accessible name and a keyboard-dismiss regression; no audit rule
+  was excluded. The real ZIP flow also exposed a browser/jsdom difference:
+  disabling the focused file input can blur it before the async import returns.
+  Transfer focus to the persistent import toggle at the file-change boundary,
+  never at async completion. Real-browser and delayed-completion tests cover
+  the handoff and ensure background work cannot steal another tool's focus.
+- Inspection confirms no changes to `src/lib`, `src/hooks`, `src/App.tsx`,
+  package files, storage namespaces, image bytes, filename rules, validation,
+  grouping algorithms or resize/export processing.
+- Verification: lint, typecheck, production build and `git diff --check` pass.
+  **233 affected component cases** pass across scoped runs: the four component
+  files passed 232 cases (`01MAA9F0RYA8QV3T3JS671AQ60`); the final Extractor-only
+  run passed all 12, superseding its earlier 11 cases
+  (`01MAA9HZGNQGJHJ6DP7P6Y9222`). The other three component files are unchanged
+  since that four-file run.
+- All **8 production-browser scenarios** pass against the final local build:
+  `01MAA9JEMPCXDETT2BSASW6F1E`. Includes original byte-for-byte downloads,
+  WebP/ZIP exports, ZIP import/combining, handoff, mounted drafts/selections,
+  IndexedDB reload restoration, blocked storage, keyboard focus and help
+  dialogs. Empty layouts cover 390/1440/1920px; populated image layouts cover
+  390/1440px. Checked axe A/AA scans have no violations.
+- Reviewed synthetic screenshots in `test-results/folio-{extractor,resizer}-populated-{390,1440}.png`.
+  No horizontal page overflow. All task-owned preview/browser/check processes
+  were stopped with verified cleanup.
+- Full engine suite and additional browser/device matrices deferred: no engines
+  changed. No formatter gate is configured. The existing large-bundle warning
+  remains non-blocking. No commits, pushes, deployment or source-site edits.
+
+## Resizer dropdown and preset investigation — 2026-12-21
+- Requested: investigate the cramped Resizer controls and use design judgment
+  about moving client preset management out of the inspector.
+- Reproduced against the retained local preview in a fresh synthetic browser.
+  The popular-size label measured 236px inside a 218px native select, before
+  subtracting padding/arrow space. The inline preset manager grew the 966px
+  inspector to 1194px; mobile squeezed 1226px of settings into a 380px scroller.
+  Investigation receipt: `01MAAADAZRQF2RGT2YHD8CRXWZ`.
+- Reused the existing Radix Select primitives through a Resizer-local
+  `ResizeSelect`: consistent triggers, reserved arrow space, short selected
+  labels/full title hints, wrapping option names and separate dimensions/help.
+  Portaled menus have viewport bounds and close without returning focus to an
+  inactive workspace. Explicit zero-minimum wrappers prevent long names from
+  enlarging the inspector's grid tracks.
+- Moved the existing `ClientPresets` forms into the existing Dialog primitive.
+  Rejected a tiny anchored popover: multi-client CRUD forms need more width,
+  scrolling and modal focus management. The component stays mounted outside
+  the size/mode branches, preserving unfinished edits across closing, resizing
+  and mode changes. Only client/placement selection and the manager entry point
+  remain in the inspector. Image paste is paused while the preset dialog owns
+  focus. Preset storage, validation, defaults and processing are unchanged.
+- Open-menu axe coverage exposed Select's aria-hidden-but-not-inert background.
+  Added `aria-hidden@1.2.6` for reference-counted inert isolation rather than a
+  custom global DOM mutator. Rejected the transitive Radix utility for this use:
+  its shared counters mix aria-hidden and inert ownership and left stale inert
+  state during a real selection test. The independent utility's cleanup is
+  covered by repeated selection, Escape, focus return and tool-switch flows.
+  Existing lock entries and platform metadata are unchanged; only this one
+  package/root declaration was added.
+- The preset-dialog audit also found inherited visible "Remove" buttons named
+  "Delete placement". Their accessible names now retain "Remove"; visible copy
+  and deletion behavior are unchanged. No accessibility rules were excluded.
+- Verification after clean `npm ci`: **34 focused Resizer/preset tests** pass
+  (`01MAAB1D2Y8WJVXK12SAM68CW1`), as do lint, typecheck, build and whitespace
+  checks. Dependency audit reports zero vulnerabilities.
+- All **9 production-browser scenarios** pass against the final build served by
+  the retained preview (`01MAAB2R3HHAPVP9DM94G3Q31Y`). New checks cover all sizing
+  paths, keyboard selection, long Unicode names, menu bounds, no horizontal
+  inspector overflow, dialog focus/CRUD/draft retention, saved dimensions used
+  in real output, reload restoration, and open-menu tool switching. Desktop and
+  mobile menu/dialog axe scans have no A/AA violations.
+- Reviewed synthetic screenshots:
+  `test-results/folio-resizer-popular-menu-1440.png`,
+  `test-results/folio-resizer-placement-menu-{1440,390}.png`,
+  `test-results/folio-resizer-presets-dialog-{1440,390}.png`.
+- Reused the user's requested review server; did not stop or replace it.
+  URL: `http://localhost:4173/folio/`; manager PID `25862`, Node listener PID
+  `25885`, session `folio-design-preview`. It serves the final production index
+  byte-for-byte. Stop from this worktree with
+  `proc-compose --session folio-design-preview stop`.
+  All check-owned browsers/processes exited with verified cleanup.
+- No engine changes, full-engine rerun, additional device matrix, commit, push
+  or deployment. Existing large-bundle and inherited ESLint deprecation warnings
+  remain outside this UI fix. Same durable branch/worktree and base HEAD above.
+
+## Image-workspace publication authorization — 2026-12-21
+- User explicitly authorized committing, pushing and deploying both Folio and
+  the separately scoped original-site Resizer port. The earlier unpublished
+  status above is historical; no additional redesign is included.
+- Refreshed origin: `main` remains
+  `16964c2831fe39ff70686af3bd21bae67e90393a`. No open PR or protected branch;
+  publish with a normal fast-forward push through the existing gated workflow.
+- Fresh release checks: **238 affected component cases** pass with verified
+  cleanup (`01MAACQYDYKBZGFRCVQ1D2DSS2`); production build/typecheck passes
+  (`01MAACQYEPADG3ZJ1H8QFGBP6S`). The inherited large-bundle warning remains.
+- Release-local lint and all **9 production-browser scenarios** pass again
+  (`01MAACSCM5Z9M0JSY0BMEFMX9T`). The browser receipt's source-change flag
+  reflects staging the unchanged implementation, not changing tested inputs.
+- The hosted workflow runs its required full suite, audit and nine browser
+  scenarios before Pages publication. Verify the public artifact and all nine
+  live scenarios afterward; keep the requested local review server available.

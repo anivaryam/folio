@@ -19,17 +19,17 @@ export function SettingsPanel({ label, title, open, onOpenChange, className, chi
 
   return (
     <Collapsible asChild open={open} onOpenChange={onOpenChange}>
-      <aside aria-label={`${label} settings`} className={`flex min-h-0 min-w-0 flex-col rounded-xl border bg-card ${className}`}>
-        <div className="flex items-center justify-between gap-2 border-b px-3 py-2.5">
-          <h2 className="min-w-0 text-sm font-semibold">{title}</h2>
+      <aside aria-label={`${label} settings`} className={`resize-settings-panel ${className}`}>
+        <div className="resize-settings-heading">
+          <h2>{title}</h2>
           <CollapsibleTrigger asChild>
-            <Button ref={toggle} variant="ghost" size="icon" className="h-8 w-8 shrink-0 lg:hidden" aria-label={`Toggle ${label.toLowerCase()} settings`}>
+            <Button ref={toggle} variant="ghost" size="icon" className="settings-toggle h-8 w-8 shrink-0" aria-label={`Toggle ${label.toLowerCase()} settings`}>
               <ChevronDown className={`h-4 w-4 transition-transform ${open ? 'rotate-180' : ''}`} aria-hidden="true" />
             </Button>
           </CollapsibleTrigger>
         </div>
         <CollapsibleContent ref={content} forceMount style={{ display: open ? undefined : 'none' }} className="min-h-0 flex-1">
-          <div data-lenisignore role="region" aria-label={`${label} controls`} tabIndex={0} className="h-full max-h-[45dvh] overflow-y-auto overscroll-contain p-3 lg:max-h-none">
+          <div data-lenisignore role="region" aria-label={`${label} controls`} tabIndex={0} className="resize-settings-content">
             {children}
           </div>
         </CollapsibleContent>
